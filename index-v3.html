@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rico</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh; color: #fff;
+      background: linear-gradient(160deg, #1b1f4b 0%, #2a1859 45%, #47147d 100%);
+      padding-bottom: 104px;
+    }
+    .hidden { display: none !important; }
+
+    /* Auth */
+    .auth-wrap { padding: 48px 20px; max-width: 420px; margin: 0 auto; text-align: center; }
+    .logo-big { font-size: 40px; font-weight: 900; letter-spacing: 1px; margin-bottom: 24px; }
+    .auth-card {
+      background: rgba(15, 16, 38, 0.72); border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(12px); padding: 22px; border-radius: 20px; text-align: left;
+    }
+    .auth-card input {
+      width: 100%; padding: 12px 14px; margin-top: 10px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.35); color: #fff; font-size: 15px;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .btn { flex: 1; padding: 11px 12px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .btn-primary { background: #fff; color: #1f1747; }
+    .btn-secondary { background: rgba(255,255,255,0.14); color: #fff; }
+    .btn-mini { flex: 0 0 auto; padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+    .err { color: #ff8a8a; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+    /* Topbar & Home */
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+    .avatar-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.75);
+      background: #2b2f6c; color: #fff; font-weight: 800; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; font-size: 16px; position: relative;
+    }
+    .status-dot {
+      position: absolute; bottom: -1px; right: -1px; width: 12px; height: 12px;
+      border-radius: 50%; border: 2px solid #1b1f4b; background: #7f8c8d;
+    }
+    .status-dot.online { background: #2ecc71; }
+    .brand { font-size: 28px; font-weight: 900; letter-spacing: 0.5px; }
+    .top-actions { display: flex; align-items: center; gap: 2px; }
+    .icon-btn { background: transparent; border: none; color: #fff; font-size: 21px; cursor: pointer; width: 36px; height: 36px; position: relative; }
+    .badge-num {
+      position: absolute; top: -2px; right: -2px; background: #e53935; color: #fff;
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    }
+
+    .search-wrap { padding: 4px 16px 10px; }
+    .search-box {
+      display: flex; align-items: center; gap: 10px; background: rgba(16, 18, 40, 0.65);
+      border-radius: 999px; padding: 10px 14px; border: 1px solid rgba(255,255,255,0.08);
+    }
+    .search-box input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 15px; }
+    .tabs { display: flex; gap: 8px; padding: 0 16px 12px; }
+    .tab-btn {
+      flex: 1; padding: 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(16, 18, 40, 0.5); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { background: #fff; color: #1f1747; }
+
+    .section-title { padding: 6px 16px 10px; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    .count-pill { font-size: 12px; opacity: 0.9; background: rgba(255,255,255,0.14); padding: 2px 9px; border-radius: 999px; }
+
+    .room-list, .post-list { padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
+    .room-card {
+      display: flex; gap: 10px; background: rgba(18, 18, 48, 0.64); border-radius: 16px;
+      padding: 8px; border: 1px solid rgba(255,255,255,0.07); cursor: pointer;
+    }
+    .thumb {
+      width: 120px; min-width: 120px; height: 80px; border-radius: 12px;
+      background: linear-gradient(135deg, #5e35b1, #1e88e5); display: flex; align-items: center;
+      justify-content: center; font-size: 26px; position: relative;
+    }
+    .thumb-badge { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.68); padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .room-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+    .room-title { font-size: 15px; font-weight: 700; }
+    .room-meta { font-size: 12px; opacity: 0.72; margin-top: 2px; }
+    .empty-note { font-size: 13px; opacity: 0.68; padding: 4px 4px 10px; }
+
+    .post-card { background: rgba(18, 18, 48, 0.68); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px; }
+    .post-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .post-text { font-size: 14px; line-height: 1.4; margin-bottom: 8px; white-space: pre-wrap; }
+    .post-media { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
+    .post-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .fab {
+      position: fixed; right: 20px; bottom: 24px; width: 60px; height: 60px; border-radius: 50%;
+      background: #fff; color: #1a173d; border: none; font-size: 34px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20;
+    }
+
+    /* Fullscreen Rave-like Room View */
+    .room-screen {
+      position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column;
+      background: linear-gradient(180deg, #252822 0%, #3d3b2b 45%, #161626 100%);
+    }
+    .room-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; background: rgba(0,0,0,0.35);
+    }
+    .player-area {
+      background: #000; width: 100%; min-height: 185px; max-height: 235px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+    }
+    .player-area iframe, .player-area video { width: 100%; height: 210px; border: none; }
+    .player-bar { display: flex; gap: 6px; padding: 6px 10px; background: rgba(0,0,0,0.55); }
+    .player-bar input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 13px; }
+
+    .room-chat-wrap { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-row { display: flex; gap: 8px; align-items: flex-start; }
+    .chat-row.me { flex-direction: row-reverse; }
+    .chat-av {
+      width: 34px; height: 34px; border-radius: 50%; background: #6c5ce7;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .bubble {
+      background: rgba(255,255,255,0.12); border-radius: 14px; padding: 8px 12px; max-width: 78%; font-size: 14px;
+    }
+    .chat-row.me .bubble { background: #6c5ce7; }
+    .id-tag { font-size: 11px; color: #ffeaa7; font-weight: 700; margin-right: 4px; cursor: pointer; }
+    .mention-chip {
+      display: inline-block; background: rgba(255, 234, 167, 0.22); color: #ffeaa7;
+      border: 1px solid rgba(255, 234, 167, 0.45); border-radius: 999px;
+      padding: 0 6px; font-size: 12px; font-weight: 700; cursor: pointer; margin: 0 1px;
+    }
+    .bubble-media { width: 190px; max-width: 100%; border-radius: 10px; display: block; margin-top: 5px; }
+    .trans-line { font-size: 12px; opacity: 0.85; border-top: 1px dashed rgba(255,255,255,0.25); margin-top: 4px; padding-top: 3px; }
+    .joined-banner { font-size: 12px; opacity: 0.85; text-align: center; background: rgba(0,0,0,0.28); padding: 4px 10px; border-radius: 999px; align-self: center; }
+
+    .room-bottom {
+      display: flex; align-items: center; gap: 5px; padding: 10px 10px;
+      background: rgba(15, 16, 28, 0.92); border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .room-bottom input {
+      flex: 1; min-width: 0; padding: 10px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08); color: #fff; font-size: 14px;
+    }
+
+    /* Modals & Rave Media Sheet */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: flex-end; justify-content: center; z-index: 45; }
+    .sheet {
+      width: 100%; max-width: 480px; background: #191815; border-radius: 22px 22px 0 0;
+      padding: 18px 16px 24px; border-top: 1px solid rgba(255,255,255,0.14); max-height: 86vh; overflow-y: auto;
+    }
+    .media-choice {
+      width: 100%; padding: 13px; margin-top: 8px; border-radius: 12px; border: none;
+      background: rgba(255,255,255,0.1); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .sheet input, .sheet select, .sheet textarea {
+      width: 100%; padding: 11px 12px; margin-top: 8px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px;
+    }
+    .picker-box { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 8px; margin-top: 8px; }
+    .emoji-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .emoji-btn { background: transparent; border: none; font-size: 22px; cursor: pointer; }
+    .gif-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .gif-item { width: 100%; height: 68px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+    .tag-option {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.08);
+      margin-top: 6px; cursor: pointer; font-size: 13px;
+    }
+
+    /* DM Inbox */
+    .dm-thread-item { padding: 10px 8px; border-radius: 14px; background: rgba(255,255,255,0.07); margin-top: 8px; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+    .dm-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #a29bfe, #6c5ce7); display: flex; align-items: center; justify-content: center; font-weight: 800; position: relative; flex-shrink: 0; }
+    .dm-name { font-size: 15px; font-weight: 700; }
+    .dm-sub { font-size: 12px; opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dm-status-text { font-size: 11px; color: #2ecc71; font-weight: 600; }
+    .dm-status-text.offline { color: rgba(255,255,255,0.58); font-weight: 400; }
+    .dm-chat-list { min-height: 180px; max-height: 280px; overflow-y: auto; margin: 10px 0; display: flex; flex-direction: column; gap: 7px; }
+    .dm-msg { background: rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 14px; font-size: 14px; max-width: 82%; align-self: flex-start; }
+    .dm-msg.me { background: #6c5ce7; align-self: flex-end; }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="logo-big">rico</div>
+    <div class="auth-card">
+      <h3>Welcome to Rico</h3>
+      <p style="font-size:13px;opacity:0.7;">Login or Sign Up to continue</p>
+      <input id="emailEl" type="email" placeholder="Email" />
+      <input id="passEl" type="password" placeholder="Password (6+ chars)" />
+      <div class="btn-row">
+        <button id="signUpBtn" class="btn btn-secondary" type="button">Sign Up</button>
+        <button id="loginBtn" class="btn btn-primary" type="button">Login</button>
+      </div>
+      <div id="authErr" class="err"></div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="homeScreen" class="hidden">
+    <div class="topbar">
+      <div class="avatar-btn" id="profileBtn" title="My ID / Logout">
+        <span id="profileLetter">R</span>
+        <span class="status-dot online"></span>
+      </div>
+      <div class="brand">rico</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="postBtn" type="button" title="New Post">📝</button>
+        <button class="icon-btn" id="dmBtn" type="button" title="Inbox">💬</button>
+        <button class="icon-btn" id="friendsBtn" type="button" title="Add Friend">👥</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" placeholder="Search rooms or posts" />
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabRooms" class="tab-btn active" type="button">Rooms</button>
+      <button id="tabPosts" class="tab-btn" type="button">Posts</button>
+    </div>
+
+    <div id="roomsView">
+      <div class="section-title"><span>✉️ Invited</span><span class="count-pill" id="invitedCount">0</span></div>
+      <div class="room-list" id="invitedList"></div>
+      <div class="section-title" style="margin-top:16px;"><span>🎉 Party Rooms</span><span class="count-pill" id="partyCount">0</span></div>
+      <div class="room-list" id="partyList"></div>
+    </div>
+
+    <div id="postsView" class="hidden">
+      <div class="section-title"><span>📸 Posts & Views</span><span class="count-pill" id="postsCount">0</span></div>
+      <div class="post-list" id="postsList"></div>
+    </div>
+
+    <button class="fab" id="newRoomBtn" type="button">+</button>
+  </div>
+
+  <!-- FULLSCREEN RAVE-STYLE ROOM -->
+  <div id="roomScreen" class="room-screen hidden">
+    <div class="room-top">
+      <button id="leaveRoomBtn" type="button" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">✕</button>
+      <div style="text-align:center;">
+        <div class="brand" style="font-size:22px;">rico</div>
+        <div id="activeRoomTitle" style="font-size:11px;opacity:0.8;">Room</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <select id="roomLangSelect" style="padding:4px 6px;border-radius:8px;background:#222;color:#fff;border:1px solid #555;font-size:11px;">
+          <option value="none">TR: OFF</option>
+          <option value="hi">EN→HI</option>
+          <option value="en">HI→EN</option>
+        </select>
+        <button id="membersBtn" class="icon-btn" type="button" title="People in room">
+          👥<span class="badge-num" id="roomMemberCount">1</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="player-area" id="playerArea">
+      <div style="opacity:0.75;font-size:13px;">Paste YouTube / Video URL below to watch together</div>
+    </div>
+    <div class="player-bar">
+      <input id="videoUrlInput" placeholder="YouTube or .mp4 link..." />
+      <button id="playVideoBtn" class="btn btn-primary btn-mini" type="button">Play</button>
+    </div>
+
+    <div class="room-chat-wrap" id="chatList"></div>
+
+    <div id="roomPickerBox" class="picker-box hidden" style="margin:0 12px 6px;"></div>
+    <div class="room-bottom">
+      <button id="roomEmojiBtn" class="btn btn-secondary btn-mini" type="button">😊</button>
+      <button id="roomTagBtn" class="btn btn-secondary btn-mini" type="button" title="Tag / Mention ID">@</button>
+      <button id="roomMediaBtn" class="btn btn-secondary btn-mini" type="button" title="Media Sheet">🖼️+</button>
+      <input id="msgInput" placeholder="Chat (@id tag)..." />
+      <button id="sendMsgBtn" class="btn btn-primary btn-mini" type="button">Send</button>
+    </div>
+  </div>
+
+  <!-- RAVE MEDIA PICKER MODAL -->
+  <div id="mediaSheetModal" class="modal-bg hidden">
+    <div class="sheet" style="text-align:center;">
+      <button class="media-choice" id="pickGoogleBtn" type="button">Google</button>
+      <button class="media-choice" id="pickYandexBtn" type="button">Yandex</button>
+      <button class="media-choice" id="pickGiphyBtn" type="button">GIPHY</button>
+      <button class="media-choice" id="pickKlipyBtn" type="button">KLIPY</button>
+      <button class="media-choice" id="pickCameraBtn" type="button">Camera</button>
+      <button class="media-choice" id="pickGalleryBtn" type="button">Gallery</button>
+      <button class="media-choice" id="closeMediaSheetBtn" type="button" style="background:rgba(255,255,255,0.22);">Close</button>
+      <input id="cameraFileInput" type="file" accept="image/*,video/*" capture="environment" class="hidden" />
+      <input id="galleryFileInput" type="file" accept="image/*,video/*" class="hidden" />
+    </div>
+  </div>
+
+  <!-- ROOM MEMBERS MODAL -->
+  <div id="membersModal" class="modal-bg hidden">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>People in Room</h3>
+        <button id="closeMembersBtn" type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <div id="membersList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- CREATE ROOM MODAL -->
+  <div id="createModal" class="modal-bg hidden">
+    <div class="sheet">
+      <h3>Create New Room</h3>
+      <input id="newRoomTitle" placeholder="Room Title (e.g. Night Party)" />
+      <select id="roomTypeSelect">
+        <option value="party">Party Room (Everyone sees)</option>
+        <option value="invited">Invited Room (Friends only)</option>
+      </select>
+      <input id="inviteUidInput" placeholder="Invite Friend UID (optional)" />
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="cancelCreateBtn" type="button">Cancel</button>
+        <button class="btn btn-primary" id="confirmCreateBtn" type="button">Create & Join</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE POST MODAL -->
+  <div id="postModal" class="modal-bg hidden">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Create Post</h3>
+        <button id="closePostModalBtn" type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <textarea id="postText" rows="3" placeholder="Kuch likho (Hindi ya English, @id tag)..."></textarea>
+      <div class="btn-row">
+        <button id="postEmojiToggle" class="btn btn-secondary btn-mini" type="button">😊 Emoji</button>
+        <button id="postGifToggle" class="btn btn-secondary btn-mini" type="button">🎬 GIF</button>
+      </div>
+      <div id="postEmojiBox" class="picker-box hidden"></div>
+      <div id="postGifBox" class="picker-box hidden"></div>
+      <input id="selectedGifUrl" placeholder="Selected GIF URL" readonly />
+      <input id="postInviteUid" placeholder="Invite Friend UID (optional)" />
+      <div class="btn-row"><button id="publishPostBtn" class="btn btn-primary" type="button">Publish Post</button></div>
+    </div>
+  </div>
+
+  <!-- DM INBOX MODAL -->
+  <div id="dmModal" class="modal-bg hidden">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button id="backToDmListBtn" class="btn btn-secondary btn-mini hidden" type="button">←</button>
+          <div>
+            <h3 id="dmTitle">Inbox</h3>
+            <div id="dmPeerStatus" class="dm-status-text offline"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="dmLangSelect" style="margin-top:0;padding:5px 7px;font-size:12px;width:auto;">
+            <option value="none">TR: OFF</option>
+            <option value="hi">EN→HI</option>
+            <option value="en">HI→EN</option>
+          </select>
+          <button id="closeDmBtn" type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <div id="dmListView">
+        <div class="btn-row">
+          <input id="dmTargetUid" placeholder="Friend UID paste karo" style="margin-top:0;" />
+          <button class="btn btn-primary btn-mini" id="startDmBtn" type="button">Chat</button>
+        </div>
+        <div id="dmThreads"></div>
+      </div>
+      <div id="dmChatView" class="hidden">
+        <div class="dm-chat-list" id="dmMessages"></div>
+        <div class="btn-row" style="margin-top:0;">
+          <button id="dmEmojiBtn" class="btn btn-secondary btn-mini" type="button">😊</button>
+          <button id="dmTagBtn" class="btn btn-secondary btn-mini" type="button">@</button>
+          <input id="dmInput" placeholder="Private message..." style="margin-top:0;" />
+          <button class="btn btn-primary btn-mini" id="sendDmBtn" type="button">Send</button>
+        </div>
+        <div id="dmPickerBox" class="picker-box hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgToyF5_IeYROHF8hfLcY0g9IEBEgD9FY",
+      authDomain: "ritik-sharma-74f5e.firebaseapp.com",
+      projectId: "ritik-sharma-74f5e",
+      storageBucket: "ritik-sharma-74f5e.firebasestorage.app",
+      messagingSenderId: "561302037195",
+      appId: "1:561302037195:web:8c8ba829660bc7c3ab314e",
+      measurementId: "G-5W01S1MLPY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const EMOJIS = ["😂","🔥","❤️","😍","🎉","👏","😎","🥳","🙏","💯","🎶","🎬"];
+    const PRESET_GIFS = [
+      "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExN2xqZ3Y3a2Z1c3J4aG5qY2Z1c3J4aG5qY2Z1c3J4aG5q/3o7abKhOupkaNpwOAg/giphy.gif",
+      "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2xqZ3Y3a2Z1c3J4aG5qY2Z1c3J4aG5qY2Z1c3J4aG5q/l0MYt5jPR6QX5pnmu/giphy.gif",
+      "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJqZ3Y3a2Z1c3J4aG5qY2Z1c3J4aG5qY2Z1c3J4aG5q/26ufdipQqU2lhNA4g/giphy.gif"
+    ];
+
+    function isSafeMediaUrl(url) {
+      if (!url) return false;
+      const s = String(url).trim();
+      return /^https?:\/\//i.test(s) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s) || /^data:video\/(mp4|webm);base64,/i.test(s);
+    }
+
+    const transCache = new Map();
+    async function autoTranslate(text, targetLang) {
+      if (!text || targetLang === "none") return "";
+      const key = `${targetLang}:${text}`;
+      if (transCache.has(key)) return transCache.get(key);
+      const src = targetLang === "hi" ? "en" : "hi";
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${src}|${targetLang}`);
+        const data = await res.json();
+        const out = data?.responseData?.translatedText || "";
+        if (out && out.toLowerCase() !== text.toLowerCase()) { transCache.set(key, out); return out; }
+      } catch (_) {}
+      return "";
+    }
+
+    function fillEmojiPicker(box, onPick) {
+      box.innerHTML = "";
+      const g = document.createElement("div"); g.className = "emoji-grid";
+      EMOJIS.forEach((em) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "emoji-btn"; b.textContent = em;
+        b.onclick = () => onPick(em); g.appendChild(b);
+      });
+      box.appendChild(g);
+    }
+
+    function fillGifPicker(box, sourceName, onPick) {
+      box.innerHTML = "";
+      const inp = document.createElement("input"); inp.placeholder = `${sourceName} search (e.g. dance, cat)`;
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn-secondary btn-mini"; btn.style.marginTop = "6px"; btn.textContent = `Search ${sourceName}`;
+      const grid = document.createElement("div"); grid.className = "gif-grid";
+      const render = (urls) => {
+        grid.innerHTML = "";
+        urls.forEach((u) => {
+          const img = document.createElement("img"); img.src = u; img.className = "gif-item";
+          img.onclick = () => onPick(u); grid.appendChild(img);
+        });
+      };
+      btn.onclick = async () => {
+        const q = inp.value.trim() || "party";
+        try {
+          const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=dc6zaTOxFJmzC&limit=6&q=${encodeURIComponent(q)}`);
+          const j = await r.json();
+          const urls = (j.data || []).map(d => d.images?.fixed_height_small?.url).filter(Boolean);
+          render(urls.length ? urls : PRESET_GIFS);
+        } catch (_) { render(PRESET_GIFS); }
+      };
+      render(PRESET_GIFS); box.append(inp, btn, grid);
+    }
+
+    function appendTextWithMentions(container, text) {
+      const parts = String(text || "").split(/(@[A-Za-z0-9._-]+)/g);
+      parts.forEach((part) => {
+        if (/^@[A-Za-z0-9._-]+$/.test(part)) {
+          const chip = document.createElement("span");
+          chip.className = "mention-chip";
+          chip.textContent = part;
+          chip.title = "Tap to copy tag";
+          chip.onclick = () => { navigator.clipboard?.writeText(part); alert(`Copied ${part}`); };
+          container.appendChild(chip);
+        } else if (part) {
+          container.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+
+    /* DOM */
+    const authScreen = document.getElementById("authScreen");
+    const homeScreen = document.getElementById("homeScreen");
+    const roomScreen = document.getElementById("roomScreen");
+    const authErr = document.getElementById("authErr");
+    const profileBtn = document.getElementById("profileBtn");
+    const profileLetter = document.getElementById("profileLetter");
+    const searchInput = document.getElementById("searchInput");
+
+    const tabRooms = document.getElementById("tabRooms");
+    const tabPosts = document.getElementById("tabPosts");
+    const roomsView = document.getElementById("roomsView");
+    const postsView = document.getElementById("postsView");
+
+    const invitedList = document.getElementById("invitedList");
+    const partyList = document.getElementById("partyList");
+    const invitedCount = document.getElementById("invitedCount");
+    const partyCount = document.getElementById("partyCount");
+
+    const postsList = document.getElementById("postsList");
+    const postsCount = document.getElementById("postsCount");
+    const postModal = document.getElementById("postModal");
+    const postText = document.getElementById("postText");
+    const postEmojiBox = document.getElementById("postEmojiBox");
+    const postGifBox = document.getElementById("postGifBox");
+    const selectedGifUrl = document.getElementById("selectedGifUrl");
+    const postInviteUid = document.getElementById("postInviteUid");
+
+    const playerArea = document.getElementById("playerArea");
+    const videoUrlInput = document.getElementById("videoUrlInput");
+    const chatList = document.getElementById("chatList");
+    const msgInput = document.getElementById("msgInput");
+    const roomLangSelect = document.getElementById("roomLangSelect");
+    const roomPickerBox = document.getElementById("roomPickerBox");
+    const roomMemberCount = document.getElementById("roomMemberCount");
+    const membersModal = document.getElementById("membersModal");
+    const membersList = document.getElementById("membersList");
+    const mediaSheetModal = document.getElementById("mediaSheetModal");
+
+    const createModal = document.getElementById("createModal");
+    const dmModal = document.getElementById("dmModal");
+    const dmListView = document.getElementById("dmListView");
+    const dmChatView = document.getElementById("dmChatView");
+    const dmThreads = document.getElementById("dmThreads");
+    const dmMessages = document.getElementById("dmMessages");
+    const dmInput = document.getElementById("dmInput");
+    const dmTitle = document.getElementById("dmTitle");
+    const dmPeerStatus = document.getElementById("dmPeerStatus");
+    const dmLangSelect = document.getElementById("dmLangSelect");
+    const dmPickerBox = document.getElementById("dmPickerBox");
+    const backToDmListBtn = document.getElementById("backToDmListBtn");
+
+    let unsubRooms = null, unsubPosts = null, unsubRoomDoc = null, unsubMsgs = null, unsubDmThreads = null, unsubDmMsgs = null, unsubPeerPresence = null;
+    let presenceTimer = null;
+    const threadPresenceUnsubs = [];
+    const viewedPostIds = new Set();
+
+    let activeRoomId = null, activeRoomTitleStr = "", sessionJoinedAt = 0, currentRoomMembers = [];
+    let activeDmId = null, activePeerUid = null, activePeerLabel = "";
+    let cachedRooms = [], cachedPosts = [], cachedDmPeers = [];
+
+    /* Tabs */
+    tabRooms.onclick = () => { tabRooms.classList.add("active"); tabPosts.classList.remove("active"); roomsView.classList.remove("hidden"); postsView.classList.add("hidden"); };
+    tabPosts.onclick = () => { tabPosts.classList.add("active"); tabRooms.classList.remove("active"); postsView.classList.remove("hidden"); roomsView.classList.add("hidden"); };
+
+    /* Presence */
+    function isUserOnline(u) { return Boolean(u && u.status === "online" && (Date.now() - (u.lastSeen || 0)) < 75000); }
+    function formatLastSeen(u) {
+      if (!u || !u.lastSeen) return "Offline";
+      if (isUserOnline(u)) return "Online";
+      const s = Math.max(0, Math.floor((Date.now() - u.lastSeen) / 1000));
+      if (s < 60) return "Last seen just now";
+      const m = Math.floor(s / 60);
+      if (m < 60) return `Last seen ${m} min ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `Last seen ${h} hr ago`;
+      return `Last seen ${Math.floor(h / 24)} day ago`;
+    }
+    async function setPresence(status) {
+      const u = auth.currentUser; if (!u) return;
+      await setDoc(doc(db, "users", u.uid), { email: u.email, status, lastSeen: Date.now() }, { merge: true }).catch(() => {});
+    }
+    function startPresence() { stopPresence(); setPresence("online"); presenceTimer = setInterval(() => { if (document.visibilityState === "visible") setPresence("online"); }, 30000); }
+    function stopPresence() { if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; } }
+    document.addEventListener("visibilitychange", () => { if (auth.currentUser) setPresence(document.visibilityState === "visible" ? "online" : "offline"); });
+    window.addEventListener("beforeunload", () => { if (auth.currentUser) setPresence("offline"); });
+
+    function cleanupRoomSession() {
+      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      if (unsubRoomDoc) { unsubRoomDoc(); unsubRoomDoc = null; }
+      activeRoomId = null; sessionJoinedAt = 0; currentRoomMembers = [];
+      chatList.innerHTML = ""; msgInput.value = ""; playerArea.innerHTML = `<div style="opacity:0.75;font-size:13px;">Paste YouTube / Video URL below to watch together</div>`;
+      roomPickerBox.classList.add("hidden"); mediaSheetModal.classList.add("hidden"); membersModal.classList.add("hidden"); roomScreen.classList.add("hidden");
+    }
+    function cleanupDmSession() {
+      if (unsubDmMsgs) { unsubDmMsgs(); unsubDmMsgs = null; }
+      if (unsubPeerPresence) { unsubPeerPresence(); unsubPeerPresence = null; }
+      activeDmId = null; activePeerUid = null; dmMessages.innerHTML = ""; dmInput.value = ""; dmPeerStatus.textContent = ""; dmPickerBox.classList.add("hidden");
+    }
+    function clearThreadPresence() { while (threadPresenceUnsubs.length) { const fn = threadPresenceUnsubs.pop(); if (fn) fn(); } }
+
+    /* Auth */
+    document.getElementById("signUpBtn").onclick = async () => {
+      authErr.textContent = "";
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, document.getElementById("emailEl").value.trim(), document.getElementById("passEl").value);
+        await setDoc(doc(db, "users", cred.user.uid), { email: cred.user.email, status: "online", lastSeen: Date.now(), createdAt: serverTimestamp() }, { merge: true });
+      } catch (e) { authErr.textContent = e.message; }
+    };
+    document.getElementById("loginBtn").onclick = async () => {
+      authErr.textContent = "";
+      try { await signInWithEmailAndPassword(auth, document.getElementById("emailEl").value.trim(), document.getElementById("passEl").value); }
+      catch (e) { authErr.textContent = e.message; }
+    };
+    profileBtn.onclick = async () => {
+      const u = auth.currentUser; if (!u) return;
+      if (confirm(`My ID (UID): ${u.uid}\n\nLogout from Rico?`)) { await setPresence("offline"); await signOut(auth); }
+    };
+    document.getElementById("friendsBtn").onclick = async () => {
+      const u = auth.currentUser; if (!u) return;
+      const fUid = prompt("Friend UID:"); if (!fUid) return;
+      await setDoc(doc(db, "users", u.uid, "friends", fUid.trim()), { addedAt: serverTimestamp() });
+      alert("Friend added!");
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        authScreen.classList.add("hidden"); homeScreen.classList.remove("hidden");
+        profileLetter.textContent = (user.email || "R")[0].toUpperCase();
+        startPresence(); listenRooms(user.uid); listenPosts(); listenDmThreads(user.uid);
+      } else {
+        stopPresence(); cleanupRoomSession(); cleanupDmSession(); clearThreadPresence();
+        dmModal.classList.add("hidden"); postModal.classList.add("hidden");
+        if (unsubRooms) { unsubRooms(); unsubRooms = null; }
+        if (unsubPosts) { unsubPosts(); unsubPosts = null; }
+        if (unsubDmThreads) { unsubDmThreads(); unsubDmThreads = null; }
+        homeScreen.classList.add("hidden"); authScreen.classList.remove("hidden");
+      }
+    });
+
+    /* Rooms List */
+    function createRoomCard(id, r, isInv) {
+      const title = String(r.title || id); const host = String(r.hostEmail || "host");
+      const members = Array.isArray(r.members) ? r.members : [];
+      const card = document.createElement("div"); card.className = "room-card";
+      const thumb = document.createElement("div"); thumb.className = "thumb"; thumb.textContent = isInv ? "✉️" : "🎉";
+      const badge = document.createElement("span"); badge.className = "thumb-badge"; badge.textContent = `${members.length || 1} LIVE`; thumb.appendChild(badge);
+      const info = document.createElement("div"); info.className = "room-info";
+      const tEl = document.createElement("div"); tEl.className = "room-title"; tEl.textContent = title;
+      const mEl = document.createElement("div"); mEl.className = "room-meta"; mEl.textContent = `Host: ${host.split("@")[0]}`;
+      info.append(tEl, mEl); card.append(thumb, info);
+      card.onclick = () => window.openRoom(id, title);
+      return card;
+    }
+
+    function renderRooms(uid) {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      invitedList.innerHTML = ""; partyList.innerHTML = "";
+      let invN = 0, partyN = 0;
+      cachedRooms.forEach(({ id, r }) => {
+        const title = String(r.title || id); const host = String(r.hostEmail || "host");
+        if (q && !title.toLowerCase().includes(q) && !host.toLowerCase().includes(q)) return;
+        const invUids = Array.isArray(r.invitedUids) ? r.invitedUids : [];
+        const isInv = invUids.includes(uid) || (r.type === "invited" && r.hostUid === uid);
+        if (isInv) { invitedList.appendChild(createRoomCard(id, r, true)); invN++; }
+        else if (r.type !== "invited") { partyList.appendChild(createRoomCard(id, r, false)); partyN++; }
+      });
+      invitedCount.textContent = String(invN); partyCount.textContent = String(partyN);
+      if (!invN) invitedList.innerHTML = `<div class="empty-note">Abhi koi invite nahi hai.</div>`;
+      if (!partyN) partyList.innerHTML = `<div class="empty-note">+ dabakar room banao.</div>`;
+    }
+
+    function listenRooms(uid) {
+      if (unsubRooms) unsubRooms();
+      unsubRooms = onSnapshot(collection(db, "rooms"), (snap) => {
+        cachedRooms = []; snap.forEach((d) => cachedRooms.push({ id: d.id, r: d.data() }));
+        renderRooms(uid);
+      });
+    }
+
+    /* Posts */
+    document.getElementById("postBtn").onclick = () => postModal.classList.remove("hidden");
+    document.getElementById("closePostModalBtn").onclick = () => postModal.classList.add("hidden");
+    document.getElementById("postEmojiToggle").onclick = () => { postGifBox.classList.add("hidden"); postEmojiBox.classList.toggle("hidden"); fillEmojiPicker(postEmojiBox, (em) => postText.value += em); };
+    document.getElementById("postGifToggle").onclick = () => { postEmojiBox.classList.add("hidden"); postGifBox.classList.toggle("hidden"); fillGifPicker(postGifBox, "GIPHY", (u) => { selectedGifUrl.value = u; postGifBox.classList.add("hidden"); }); };
+    document.getElementById("publishPostBtn").onclick = async () => {
+      const u = auth.currentUser; const text = postText.value.trim(); const gifUrl = selectedGifUrl.value.trim(); const invUid = postInviteUid.value.trim();
+      if (!u || (!text && !gifUrl)) return;
+      await addDoc(collection(db, "posts"), { authorUid: u.uid, authorEmail: u.email, text, gifUrl, invitedUids: invUid ? [invUid] : [], views: 0, likes: 0, clientTime: Date.now(), createdAt: serverTimestamp() });
+      postText.value = ""; selectedGifUrl.value = ""; postInviteUid.value = ""; postModal.classList.add("hidden"); tabPosts.click();
+    };
+
+    function renderPosts() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      postsList.innerHTML = ""; let count = 0;
+      cachedPosts.forEach(({ id, p }) => {
+        const text = String(p.text || ""); const author = String(p.authorEmail || "user");
+        if (q && !text.toLowerCase().includes(q) && !author.toLowerCase().includes(q)) return;
+        count++;
+        if (!viewedPostIds.has(id)) { viewedPostIds.add(id); updateDoc(doc(db, "posts", id), { views: increment(1) }).catch(() => {}); }
+        const card = document.createElement("div"); card.className = "post-card";
+        const head = document.createElement("div"); head.className = "post-head";
+        const bEl = document.createElement("b"); bEl.textContent = author.split("@")[0];
+        const vEl = document.createElement("span"); vEl.textContent = `👁 ${p.views || 0}`;
+        head.append(bEl, vEl); card.appendChild(head);
+        if (text) { const t = document.createElement("div"); t.className = "post-text"; appendTextWithMentions(t, text); card.appendChild(t); }
+        if (p.gifUrl && isSafeMediaUrl(p.gifUrl)) { const img = document.createElement("img"); img.src = p.gifUrl; img.className = "post-media"; card.appendChild(img); }
+        const act = document.createElement("div"); act.className = "post-actions";
+        const likeBtn = document.createElement("button"); likeBtn.type = "button"; likeBtn.className = "btn btn-secondary btn-mini"; likeBtn.textContent = `❤️ ${p.likes || 0}`;
+        likeBtn.onclick = () => updateDoc(doc(db, "posts", id), { likes: increment(1) }).catch(() => {});
+        const invBtn = document.createElement("button"); invBtn.type = "button"; invBtn.className = "btn btn-secondary btn-mini"; invBtn.textContent = "✉️ Invite";
+        invBtn.onclick = async () => { const tid = prompt("Friend UID:"); if (!tid) return; await updateDoc(doc(db, "posts", id), { invitedUids: arrayUnion(tid.trim()) }).catch(() => {}); alert("Invited!"); };
+        const dmBtn = document.createElement("button"); dmBtn.type = "button"; dmBtn.className = "btn btn-primary btn-mini"; dmBtn.textContent = "💬 DM";
+        dmBtn.onclick = () => { dmModal.classList.remove("hidden"); openDm(p.authorUid, author); };
+        act.append(likeBtn, invBtn, dmBtn); card.appendChild(act); postsList.appendChild(card);
+      });
+      postsCount.textContent = String(count);
+      if (!count) postsList.innerHTML = `<div class="empty-note">Abhi koi post nahi hai.</div>`;
+    }
+
+    function listenPosts() {
+      if (unsubPosts) unsubPosts();
+      unsubPosts = onSnapshot(query(collection(db, "posts"), orderBy("clientTime", "desc")), (snap) => {
+        cachedPosts = []; snap.forEach((d) => cachedPosts.push({ id: d.id, p: d.data() })); renderPosts();
+      });
+    }
+
+    searchInput.oninput = () => { if (auth.currentUser) { renderRooms(auth.currentUser.uid); renderPosts(); } };
+
+    /* Room Create & Player */
+    document.getElementById("newRoomBtn").onclick = () => createModal.classList.remove("hidden");
+    document.getElementById("cancelCreateBtn").onclick = () => createModal.classList.add("hidden");
+    document.getElementById("confirmCreateBtn").onclick = async () => {
+      const u = auth.currentUser; if (!u) return;
+      const title = document.getElementById("newRoomTitle").value.trim() || "Rico Party";
+      const type = document.getElementById("roomTypeSelect").value;
+      const invUid = document.getElementById("inviteUidInput").value.trim();
+      const roomId = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-4);
+      await setDoc(doc(db, "rooms", roomId), {
+        title, type, hostUid: u.uid, hostEmail: u.email, coHosts: [],
+        invitedUids: invUid ? [invUid] : [],
+        members: [{ uid: u.uid, email: u.email }],
+        videoUrl: "", createdAt: serverTimestamp()
+      });
+      createModal.classList.add("hidden"); window.openRoom(roomId, title);
+    };
+
+    function renderPlayer(url) {
+      if (!url || !isSafeMediaUrl(url)) { playerArea.innerHTML = `<div style="opacity:0.75;font-size:13px;">Paste YouTube / Video URL below to watch together</div>`; return; }
+      const ytMatch = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      if (ytMatch) {
+        playerArea.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+      } else {
+        const v = document.createElement("video"); v.src = url; v.controls = true; v.autoplay = true; v.playsInline = true;
+        playerArea.innerHTML = ""; playerArea.appendChild(v);
+      }
+    }
+
+    document.getElementById("playVideoBtn").onclick = async () => {
+      const u = auth.currentUser; const url = videoUrlInput.value.trim();
+      if (!u || !activeRoomId || !isSafeMediaUrl(url)) return;
+      await updateDoc(doc(db, "rooms", activeRoomId), { videoUrl: url }).catch(() => {});
+      await addDoc(collection(db, "rooms", activeRoomId, "messages"), {
+        sender: u.email, senderUid: u.uid, type: "system", text: `Now playing: ${url}`, clientTime: Date.now(), createdAt: serverTimestamp()
+      });
+    };
+
+    document.getElementById("membersBtn").onclick = () => {
+      membersList.innerHTML = "";
+      currentRoomMembers.forEach((m) => {
+        const email = typeof m === "string" ? m : (m.email || "user");
+        const uid = typeof m === "string" ? "" : (m.uid || "");
+        const row = document.createElement("div"); row.className = "dm-thread-item";
+        const box = document.createElement("div");
+        const b = document.createElement("b"); b.textContent = email.split("@")[0];
+        const sub = document.createElement("div"); sub.className = "dm-sub"; sub.textContent = `@${uid ? uid.slice(0, 8) : "member"}`;
+        box.append(b, sub); row.appendChild(box);
+        if (uid) row.onclick = () => { membersModal.classList.add("hidden"); dmModal.classList.remove("hidden"); openDm(uid, email); };
+        membersList.appendChild(row);
+      });
+      membersModal.classList.remove("hidden");
+    };
+    document.getElementById("closeMembersBtn").onclick = () => membersModal.classList.add("hidden");
+
+    async function renderRoomChat(snap, myUid) {
+      chatList.innerHTML = "";
+      const lang = roomLangSelect.value;
+      for (const mDoc of snap.docs) {
+        const m = mDoc.data();
+        if ((m.clientTime || 0) < sessionJoinedAt) continue;
+        if (m.type === "system") {
+          const b = document.createElement("div"); b.className = "joined-banner"; b.textContent = m.text; chatList.appendChild(b); continue;
+        }
+        const isMe = m.senderUid === myUid;
+        const row = document.createElement("div"); row.className = "chat-row" + (isMe ? " me" : "");
+        const av = document.createElement("div"); av.className = "chat-av"; av.textContent = (String(m.sender || "U")[0] || "U").toUpperCase();
+        const bub = document.createElement("div"); bub.className = "bubble";
+
+        const head = document.createElement("div");
+        const tag = document.createElement("span"); tag.className = "id-tag";
+        tag.textContent = `@${String(m.senderUid || "id").slice(0, 6)}`;
+        tag.title = "Tap to tag";
+        tag.onclick = () => { msgInput.value = `${msgInput.value}${msgInput.value ? " " : ""}@${String(m.senderUid || "id").slice(0, 6)} `; msgInput.focus(); };
+        const name = document.createElement("b"); name.style.display = "inline"; name.textContent = String(m.sender || "user").split("@")[0];
+        head.append(tag, name); bub.appendChild(head);
+
+        if (m.text) {
+          const t = document.createElement("div"); appendTextWithMentions(t, m.text); bub.appendChild(t);
+          if (lang !== "none") {
+            const tr = await autoTranslate(m.text, lang);
+            if (tr) { const td = document.createElement("div"); td.className = "trans-line"; td.textContent = tr; bub.appendChild(td); }
+          }
+        }
+        if (m.mediaUrl && isSafeMediaUrl(m.mediaUrl)) {
+          if (m.mediaType === "video") { const v = document.createElement("video"); v.src = m.mediaUrl; v.controls = true; v.className = "bubble-media"; bub.appendChild(v); }
+          else { const img = document.createElement("img"); img.src = m.mediaUrl; img.className = "bubble-media"; bub.appendChild(img); }
+        }
+        row.append(av, bub); chatList.appendChild(row);
+      }
+      chatList.scrollTop = chatList.scrollHeight;
+    }
+
+    window.openRoom = async (roomId, title) => {
+      const u = auth.currentUser; if (!u) return;
+      cleanupRoomSession();
+      activeRoomId = roomId; activeRoomTitleStr = title; sessionJoinedAt = Date.now();
+      document.getElementById("activeRoomTitle").textContent = title;
+      roomScreen.classList.remove("hidden");
+
+      const ref = doc(db, "rooms", roomId);
+      unsubRoomDoc = onSnapshot(ref, (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        const mems = Array.isArray(d.members) ? d.members : [];
+        currentRoomMembers = mems;
+        roomMemberCount.textContent = String(Math.max(1, mems.length));
+        renderPlayer(d.videoUrl || "");
+      });
+
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const d = snap.data();
+        const mems = Array.isArray(d.members) ? d.members : [];
+        const already = mems.some((m) => (typeof m === "string" ? m === u.email : m?.uid === u.uid));
+        if (!already && (d.hostUid === u.uid || (Array.isArray(d.coHosts) && d.coHosts.includes(u.uid)))) {
+          await updateDoc(ref, { members: arrayUnion({ uid: u.uid, email: u.email }) }).catch(() => {});
+        }
+      }
+
+      await addDoc(collection(db, "rooms", roomId, "messages"), {
+        sender: u.email, senderUid: u.uid, type: "system", text: `${u.email.split("@")[0]} joined`, clientTime: Date.now(), createdAt: serverTimestamp()
+      }).catch(() => {});
+
+      unsubMsgs = onSnapshot(query(collection(db, "rooms", roomId, "messages"), orderBy("clientTime")), (s) => {
+        if (activeRoomId) renderRoomChat(s, u.uid);
+      });
+    };
+
+    roomLangSelect.onchange = () => { if (activeRoomId) window.openRoom(activeRoomId, activeRoomTitleStr); };
+    document.getElementById("leaveRoomBtn").onclick = cleanupRoomSession;
+
+    document.getElementById("roomEmojiBtn").onclick = () => {
+      roomPickerBox.classList.toggle("hidden");
+      fillEmojiPicker(roomPickerBox, (em) => msgInput.value += em);
+    };
+
+    function fillMentionPicker(box, targets, onPick) {
+      box.innerHTML = "";
+      if (!targets.length) { box.innerHTML = `<div class="empty-note">Koi member/friend tag ke liye nahi mila.</div>`; return; }
+      targets.forEach((t) => {
+        const row = document.createElement("div"); row.className = "tag-option";
+        const left = document.createElement("span"); left.textContent = `${t.label} (@${t.shortId})`;
+        const right = document.createElement("span"); right.className = "count-pill"; right.textContent = "Tag";
+        row.append(left, right);
+        row.onclick = () => { onPick(t.shortId); box.classList.add("hidden"); };
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById("roomTagBtn").onclick = () => {
+      roomPickerBox.classList.toggle("hidden");
+      const targets = currentRoomMembers.map((m) => {
+        const email = typeof m === "string" ? m : (m.email || "user");
+        const uid = typeof m === "string" ? email : (m.uid || "id");
+        return { label: email.split("@")[0], shortId: String(uid).slice(0, 6) };
+      });
+      fillMentionPicker(roomPickerBox, targets, (sid) => { msgInput.value = `${msgInput.value}${msgInput.value ? " " : ""}@${sid} `; msgInput.focus(); });
+    };
+
+    /* Rave-like Media Sheet */
+    document.getElementById("roomMediaBtn").onclick = () => mediaSheetModal.classList.remove("hidden");
+    document.getElementById("closeMediaSheetBtn").onclick = () => mediaSheetModal.classList.add("hidden");
+
+    async function sendRoomMedia(mediaUrl, mediaType = "image") {
+      const u = auth.currentUser; if (!u || !activeRoomId || !isSafeMediaUrl(mediaUrl)) return;
+      await addDoc(collection(db, "rooms", activeRoomId, "messages"), {
+        sender: u.email, senderUid: u.uid, text: "", mediaUrl, mediaType, clientTime: Date.now(), createdAt: serverTimestamp()
+      });
+      mediaSheetModal.classList.add("hidden"); roomPickerBox.classList.add("hidden");
+    }
+
+    document.getElementById("pickGoogleBtn").onclick = () => { const url = prompt("Google image/video URL paste karo:"); if (url) sendRoomMedia(url.trim(), "image"); };
+    document.getElementById("pickYandexBtn").onclick = () => { const url = prompt("Yandex image/video URL paste karo:"); if (url) sendRoomMedia(url.trim(), "image"); };
+    document.getElementById("pickGiphyBtn").onclick = () => { mediaSheetModal.classList.add("hidden"); roomPickerBox.classList.remove("hidden"); fillGifPicker(roomPickerBox, "GIPHY", (url) => sendRoomMedia(url, "image")); };
+    document.getElementById("pickKlipyBtn").onclick = () => { mediaSheetModal.classList.add("hidden"); roomPickerBox.classList.remove("hidden"); fillGifPicker(roomPickerBox, "KLIPY", (url) => sendRoomMedia(url, "image")); };
+
+    function handleFilePick(file) {
+      if (!file) return;
+      if (file.size > 650000) { alert("Spark free tier ke liye 650KB se chhoti image/clip chuno."); return; }
+      const reader = new FileReader();
+      reader.onload = () => sendRoomMedia(String(reader.result), file.type.startsWith("video/") ? "video" : "image");
+      reader.readAsDataURL(file);
+    }
+    const camInput = document.getElementById("cameraFileInput");
+    const galInput = document.getElementById("galleryFileInput");
+    document.getElementById("pickCameraBtn").onclick = () => camInput.click();
+    document.getElementById("pickGalleryBtn").onclick = () => galInput.click();
+    camInput.onchange = () => handleFilePick(camInput.files?.[0]);
+    galInput.onchange = () => handleFilePick(galInput.files?.[0]);
+
+    document.getElementById("sendMsgBtn").onclick = async () => {
+      const u = auth.currentUser; const text = msgInput.value.trim();
+      if (!u || !activeRoomId || !text) return;
+      await addDoc(collection(db, "rooms", activeRoomId, "messages"), { sender: u.email, senderUid: u.uid, text, mediaUrl: "", mediaType: "", clientTime: Date.now(), createdAt: serverTimestamp() });
+      msgInput.value = "";
+    };
+
+    /* DM Inbox + Presence + @Tag */
+    function getDmId(a, b) { return [a, b].sort().join("_"); }
+    document.getElementById("dmBtn").onclick = () => { dmModal.classList.remove("hidden"); dmChatView.classList.add("hidden"); dmListView.classList.remove("hidden"); backToDmListBtn.classList.add("hidden"); dmTitle.textContent = "Inbox"; dmPeerStatus.textContent = ""; };
+    document.getElementById("closeDmBtn").onclick = () => { cleanupDmSession(); dmModal.classList.add("hidden"); };
+    backToDmListBtn.onclick = () => { cleanupDmSession(); dmChatView.classList.add("hidden"); dmListView.classList.remove("hidden"); backToDmListBtn.classList.add("hidden"); dmTitle.textContent = "Inbox"; dmPeerStatus.textContent = ""; };
+
+    function listenDmThreads(uid) {
+      if (unsubDmThreads) unsubDmThreads();
+      unsubDmThreads = onSnapshot(collection(db, "users", uid, "dmThreads"), (snap) => {
+        clearThreadPresence(); dmThreads.innerHTML = ""; cachedDmPeers = [];
+        if (snap.empty) { dmThreads.innerHTML = `<div class="empty-note" style="margin-top:10px;">Koi DM nahi hai.</div>`; return; }
+        snap.forEach((d) => {
+          const t = d.data(); const peerUid = t.peerUid || d.id; const label = String(t.peerEmail || peerUid).split("@")[0];
+          cachedDmPeers.push({ label, shortId: String(peerUid).slice(0, 6) });
+          const item = document.createElement("div"); item.className = "dm-thread-item";
+          const av = document.createElement("div"); av.className = "dm-avatar"; av.textContent = (label[0] || "U").toUpperCase();
+          const dot = document.createElement("span"); dot.className = "status-dot"; av.appendChild(dot);
+          const meta = document.createElement("div"); meta.style.flex = "1";
+          const name = document.createElement("div"); name.className = "dm-name"; name.textContent = label;
+          const sub = document.createElement("div"); sub.className = "dm-sub"; sub.textContent = t.lastMessage || "Tap to chat";
+          const st = document.createElement("div"); st.className = "dm-status-text offline"; st.textContent = "Checking...";
+          meta.append(name, sub, st); item.append(av, meta);
+          item.onclick = () => openDm(peerUid, t.peerEmail || peerUid); dmThreads.appendChild(item);
+
+          const unsubP = onSnapshot(doc(db, "users", peerUid), (uSnap) => {
+            const uData = uSnap.exists() ? uSnap.data() : null; const on = isUserOnline(uData);
+            dot.classList.toggle("online", on); st.classList.toggle("offline", !on); st.textContent = formatLastSeen(uData);
+            if (uData?.email) name.textContent = String(uData.email).split("@")[0];
+          });
+          threadPresenceUnsubs.push(unsubP);
+        });
+      });
+    }
+
+    async function openDm(peerUid, peerEmail) {
+      const u = auth.currentUser; if (!u || !peerUid) return;
+      cleanupDmSession();
+      activeDmId = getDmId(u.uid, peerUid); activePeerUid = peerUid; activePeerLabel = peerEmail || peerUid;
+      dmTitle.textContent = String(activePeerLabel).split("@")[0];
+      dmListView.classList.add("hidden"); dmChatView.classList.remove("hidden"); backToDmListBtn.classList.remove("hidden");
+
+      unsubPeerPresence = onSnapshot(doc(db, "users", peerUid), (uSnap) => {
+        const uData = uSnap.exists() ? uSnap.data() : null; const on = isUserOnline(uData);
+        dmPeerStatus.className = "dm-status-text" + (on ? "" : " offline"); dmPeerStatus.textContent = formatLastSeen(uData);
+        if (uData?.email) { activePeerLabel = uData.email; dmTitle.textContent = String(uData.email).split("@")[0]; }
+      });
+
+      await setDoc(doc(db, "users", u.uid, "dmThreads", activeDmId), { peerUid, peerEmail: activePeerLabel, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, "users", peerUid, "dmThreads", activeDmId), { peerUid: u.uid, peerEmail: u.email, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+
+      unsubDmMsgs = onSnapshot(query(collection(db, "privateChats", activeDmId, "messages"), orderBy("clientTime")), async (snap) => {
+        dmMessages.innerHTML = ""; const lang = dmLangSelect.value;
+        for (const mDoc of snap.docs) {
+          const m = mDoc.data(); const div = document.createElement("div"); div.className = "dm-msg" + (m.senderUid === u.uid ? " me" : "");
+          appendTextWithMentions(div, String(m.text || ""));
+          if (m.text && lang !== "none") { const tr = await autoTranslate(m.text, lang); if (tr) { const td = document.createElement("div"); td.className = "trans-line"; td.textContent = tr; div.appendChild(td); } }
+          dmMessages.appendChild(div);
+        }
+        dmMessages.scrollTop = dmMessages.scrollHeight;
+      });
+    }
+
+    dmLangSelect.onchange = () => { if (activePeerUid) openDm(activePeerUid, activePeerLabel); };
+    document.getElementById("startDmBtn").onclick = () => { const t = document.getElementById("dmTargetUid").value.trim(); if (!t) return; document.getElementById("dmTargetUid").value = ""; openDm(t, t); };
+    document.getElementById("dmEmojiBtn").onclick = () => { dmPickerBox.classList.toggle("hidden"); fillEmojiPicker(dmPickerBox, (em) => dmInput.value += em); };
+    document.getElementById("dmTagBtn").onclick = () => {
+      dmPickerBox.classList.toggle("hidden");
+      const targets = [{ label: activePeerLabel.split("@")[0], shortId: String(activePeerUid || "id").slice(0, 6) }, ...cachedDmPeers];
+      fillMentionPicker(dmPickerBox, targets, (sid) => { dmInput.value = `${dmInput.value}${dmInput.value ? " " : ""}@${sid} `; dmInput.focus(); });
+    };
+    document.getElementById("sendDmBtn").onclick = async () => {
+      const u = auth.currentUser; const text = dmInput.value.trim(); if (!u || !activeDmId || !activePeerUid || !text) return;
+      const now = Date.now();
+      await addDoc(collection(db, "privateChats", activeDmId, "messages"), { sender: u.email, senderUid: u.uid, text, clientTime: now, createdAt: serverTimestamp() });
+      await setDoc(doc(db, "users", u.uid, "dmThreads", activeDmId), { lastMessage: text, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, "users", activePeerUid, "dmThreads", activeDmId), { lastMessage: text, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+      dmInput.value = "";
+    };
+  </script>
+</body>
+</html>
