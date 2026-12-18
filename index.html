@@ -2,595 +2,497 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Diritizzz v12</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12101f" />
+  <title>Diritizzz — Watch Party & Room App</title>
+  <link rel="manifest" href="./manifest.json" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg: #0e0c18;
+      --panel: #19162b;
+      --panel-2: #231f3b;
+      --text: #f3f1ff;
+      --muted: #a6a0c7;
+      --accent: #7c5cff;
+      --danger: #ff5c7a;
+      --ok: #26c281;
+      --gold: #f5b942;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
     body {
-      min-height: 100vh; color: #fff;
-      background: linear-gradient(160deg, #121536 0%, #24144d 45%, #3d0f6e 100%);
-      padding-bottom: 92px;
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
     }
     .hidden { display: none !important; }
-    .btn { padding: 11px 14px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
-    .btn-primary { background: #fff; color: #1b1440; }
-    .btn-secondary { background: rgba(255,255,255,0.14); color: #fff; }
-    .btn-danger { background: rgba(229,57,53,0.45); color: #fff; }
-    .btn-mini { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    input, button, select, textarea {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      color: var(--text);
+      background: var(--panel-2);
+    }
+    textarea { resize: vertical; min-height: 68px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: transparent; }
+    button.danger { background: var(--danger); border-color: transparent; }
+    button.gold { background: var(--gold); color: #161224; border-color: transparent; }
 
-    /* Auth */
-    .auth-wrap { padding: 48px 20px; max-width: 420px; margin: 0 auto; text-align: center; }
-    .logo-big { font-size: 44px; font-weight: 900; letter-spacing: 1px; margin-bottom: 18px; }
-    .auth-card {
-      background: rgba(15, 16, 38, 0.82); border: 1px solid rgba(255,255,255,0.14);
-      backdrop-filter: blur(12px); padding: 22px; border-radius: 20px; text-align: left;
+    #authScreen {
+      max-width: 420px;
+      margin: 48px auto;
+      padding: 16px;
     }
-    .auth-card input, .sheet input, .sheet select, .sheet textarea {
-      width: 100%; padding: 11px 13px; margin-top: 8px; border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.4); color: #fff; font-size: 14px;
-    }
-    .err { color: #ff8a8a; font-size: 13px; margin-top: 10px; min-height: 18px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-    /* Home */
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
-    .avatar-btn {
-      width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.8);
-      background: #2b2f6c; color: #fff; font-weight: 800; display: flex; align-items: center;
-      justify-content: center; cursor: pointer; font-size: 16px; position: relative; overflow: visible;
+    #appScreen {
+      max-width: 760px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px;
     }
-    .avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-    .status-dot { position: absolute; bottom: -1px; right: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #121536; background: #2ecc71; }
-    .brand { font-size: 26px; font-weight: 900; }
-    .top-actions { display: flex; align-items: center; gap: 4px; }
-    .icon-btn { background: transparent; border: none; color: #fff; font-size: 20px; cursor: pointer; width: 36px; height: 36px; position: relative; }
-    .badge-num { position: absolute; top: -2px; right: -2px; background: #e53935; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px; }
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .pill.host { border-color: var(--gold); color: var(--gold); }
 
-    .search-wrap { padding: 4px 16px 10px; }
-    .search-box { display: flex; align-items: center; gap: 10px; background: rgba(16,18,40,0.65); border-radius: 999px; padding: 10px 14px; border: 1px solid rgba(255,255,255,0.1); }
-    .search-box input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 14px; }
-    .tabs { display: flex; gap: 8px; padding: 0 16px 12px; }
-    .tab-btn { flex: 1; padding: 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: rgba(16,18,40,0.5); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
-    .tab-btn.active { background: #fff; color: #1f1747; }
+    #seatsBar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .seat {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
 
-    .section-title { padding: 6px 16px 8px; font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    .room-list, .post-list { padding: 0 14px; display: flex; flex-direction: column; gap: 10px; }
-    .room-card { display: flex; gap: 10px; background: rgba(18,18,48,0.68); border-radius: 16px; padding: 8px; border: 1px solid rgba(255,255,255,0.08); cursor: pointer; }
-    .thumb { width: 112px; min-width: 112px; height: 74px; border-radius: 12px; background: linear-gradient(135deg,#5e35b1,#1e88e5); display: flex; align-items: center; justify-content: center; font-size: 26px; position: relative; }
-    .thumb-badge { position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.72); padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; }
-    .fab { position: fixed; right: 20px; bottom: 22px; width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #1a173d; border: none; font-size: 32px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); cursor: pointer; z-index: 20; }
+    #appsBar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .app-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 4px;
+      font-size: 11px;
+      background: var(--panel);
+    }
 
-    /* Rave-style Room Screen */
-    .room-screen {
-      position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column;
-      background: linear-gradient(180deg, #1b1d28 0%, #2a2538 50%, #11121c 100%);
+    .stage-box { display: flex; flex-direction: column; gap: 8px; }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #06050b;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
     }
-    .room-top {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 10px; background: rgba(0,0,0,0.52); gap: 6px;
+    .video-wrap iframe,
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
     }
-    .seat-wrap { display: flex; align-items: center; gap: 7px; overflow-x: auto; }
-    .voice-seat {
-      display: flex; flex-direction: column; align-items: center; cursor: pointer; position: relative; min-width: 44px;
+    .stage-empty {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 12px;
+      text-align: center;
     }
-    .seat-circle {
-      width: 36px; height: 36px; border-radius: 50%; border: 2px solid #2ecc71;
-      background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 800; position: relative; overflow: hidden;
+    .fallback-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
     }
-    .seat-circle.empty { border-color: rgba(255,255,255,0.35); border-style: dashed; }
-    .seat-circle.muted { border-color: #e53935; }
-    .seat-circle.occupied-other { border-color: #f39c12; }
-    .seat-name { font-size: 9px; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; opacity: 0.92; }
-    .crown { position: absolute; top: -6px; left: 2px; font-size: 11px; }
+    .fallback-bar a { color: #b7a6ff; text-decoration: none; font-weight: 600; }
 
-    .player-area {
-      background: #000; width: 100%; height: 215px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; position: relative;
+    .member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
     }
-    .player-area iframe, .player-area video { width: 100%; height: 100%; border: none; }
-    .host-lock-badge {
-      position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.68);
-      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #ffeaa7;
-    }
-    .room-chat-wrap { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-    .chat-row { display: flex; gap: 8px; align-items: flex-start; }
-    .chat-row.me { flex-direction: row-reverse; }
-    .chat-av { width: 32px; height: 32px; border-radius: 50%; background: #6c5ce7; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex-shrink: 0; overflow: hidden; }
-    .bubble { background: rgba(255,255,255,0.12); border-radius: 14px; padding: 7px 11px; max-width: 78%; font-size: 14px; }
-    .chat-row.me .bubble { background: #6c5ce7; }
-    .bubble-media { width: 185px; max-width: 100%; border-radius: 10px; display: block; margin-top: 5px; }
-    .joined-banner { font-size: 11px; opacity: 0.85; align-self: center; background: rgba(0,0,0,0.35); padding: 4px 10px; border-radius: 999px; }
+    .member-chip button { padding: 2px 7px; font-size: 11px; border-radius: 999px; }
 
-    .invite-bar {
-      display: flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 11px;
-      background: rgba(0,0,0,0.35); color: #8be9fd; cursor: pointer;
+    .search-result {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
     }
-    .room-bottom {
-      display: flex; align-items: center; gap: 6px; padding: 8px 10px 12px;
-      background: rgba(12,13,22,0.95); border-top: 1px solid rgba(255,255,255,0.1);
+    .post-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .big-mic-btn {
-      width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
-      background: #fff; color: #1b1440; font-size: 24px; display: flex; align-items: center;
-      justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    .post-card video,
+    .post-card img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #06050b;
     }
-    .big-mic-btn.live { background: #2ecc71; color: #fff; border-color: #2ecc71; }
-    .big-mic-btn.muted { background: #e53935; color: #fff; border-color: #e53935; }
-    .room-bottom input {
-      flex: 1; min-width: 0; padding: 10px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(255,255,255,0.08); color: #fff; font-size: 14px;
-    }
-    .bot-icon { background: transparent; border: none; color: #fff; font-size: 19px; cursor: pointer; padding: 2px 3px; }
 
-    /* Modals & Sheets */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
-    .sheet {
-      width: 100%; max-width: 480px; background: #191822; border-radius: 22px 22px 0 0;
-      padding: 18px 16px 24px; border-top: 1px solid rgba(255,255,255,0.14); max-height: 86vh; overflow-y: auto;
+    /* Animated Noto Emoji Picker */
+    .emoji-drawer {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .apps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .app-tile {
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 14px; padding: 14px 10px; text-align: center; cursor: pointer; font-weight: 800; font-size: 14px;
+    .emoji-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
     }
-    .app-tile.rank-1 { border-color: #ff4d4d; background: rgba(255,77,77,0.18); }
-    .app-tile.rank-2 { border-color: #e50914; background: rgba(229,9,20,0.18); }
-    .app-tile.rank-3 { border-color: #00a8e1; background: rgba(0,168,225,0.18); }
-    .app-tile.rank-4 { border-color: #1f80e0; background: rgba(31,128,224,0.18); }
-    .app-tile.rank-5 { border-color: #f47521; background: rgba(244,117,33,0.18); }
+    .emoji-tabs button {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: var(--panel);
+    }
+    .emoji-tabs button.on { background: var(--accent); border-color: transparent; }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .emoji-btn {
+      padding: 6px;
+      background: var(--panel);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      min-height: 46px;
+    }
+    .emoji-btn img { width: 34px; height: 34px; display: block; }
+    .noto-emoji { width: 42px; height: 42px; vertical-align: middle; display: inline-block; }
+    .noto-emoji.sm { width: 22px; height: 22px; }
 
-    .gif-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .gif-item { width: 100%; height: 74px; object-fit: cover; border-radius: 8px; cursor: pointer; }
-    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 6px; max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 10px; }
-    .emoji-btn { background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 3px; border-radius: 6px; }
-    .emoji-btn:hover { background: rgba(255,255,255,0.14); }
-    .cat-chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
-    .chip { padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.12); font-size: 12px; cursor: pointer; white-space: nowrap; }
-    .user-hit { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.08); margin-top: 8px; }
-    .post-card { background: rgba(18,18,48,0.68); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px; }
-    .post-media { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin: 6px 0; }
-    .cover-banner {
-      width: 100%; height: 112px; border-radius: 16px; position: relative; overflow: hidden;
-      background: linear-gradient(135deg, #2d1b69 0%, #6c2bd9 55%, #1e1b4b 100%);
-      border: 1px solid rgba(255,255,255,0.16); margin-top: 10px;
+    #chatList {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 220px;
+      max-height: 45vh;
     }
-    .cover-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .pref-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.07); margin-top: 8px;
+    .msg {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
     }
-    .pref-title { font-size: 13px; font-weight: 700; }
-    .pref-sub { font-size: 11px; opacity: 0.72; margin-top: 2px; }
-    .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .gallery-item { width: 100%; height: 78px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); }
-    .subtabs { display: flex; gap: 8px; margin-top: 10px; }
-    .subtab { flex: 1; padding: 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
-    .subtab.active { background: #fff; color: #191822; }
-    .dp-source-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-    .dp-source-btn { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.09); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; text-align: left; }
+    .msg.me { border-color: var(--accent); }
+    .msg.system {
+      justify-content: center;
+      background: rgba(124, 92, 255, 0.14);
+      border-color: rgba(124, 92, 255, 0.35);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .msg-meta { font-size: 12px; color: var(--muted); }
+    .composer { display: flex; gap: 8px; align-items: center; }
+    .composer input { flex: 1; }
+    .error { color: #ff8da1; font-size: 13px; }
+    .status-ok { color: #6ee7b7; font-size: 13px; }
+
+    /* Legacy Watch-Party Visual Theme & Room Cards */
+    .room-shell {
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .room-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(124,92,255,0.22), rgba(245,185,66,0.12));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .quick-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .quick-actions button {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+    }
+    .seat.empty-seat {
+      border-style: dashed;
+      border-color: rgba(255,255,255,0.22);
+      color: var(--muted);
+    }
+    .stage-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .msg-time {
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .post-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
   </style>
 </head>
 <body>
 
-  <!-- AUTH -->
-  <div id="authScreen" class="auth-wrap">
-    <div class="logo-big">Diritizzz</div>
-    <div class="auth-card">
-      <h3>Real Account Login</h3>
-      <p style="font-size:12px;opacity:0.72;margin-top:4px;">Real Gmail ya Mobile OTP se login karein</p>
-      <button id="googleLoginBtn" class="btn btn-primary" style="width:100%;margin-top:14px;" type="button">Continue with Google (Gmail)</button>
-      <div style="text-align:center;font-size:12px;opacity:0.6;margin:12px 0 4px;">— YA MOBILE OTP —</div>
-      <input id="phoneInput" type="tel" placeholder="+91 9876543210" />
-      <div id="recaptcha-container" style="margin-top:8px;"></div>
-      <button id="sendOtpBtn" class="btn btn-secondary" style="width:100%;margin-top:8px;" type="button">Send OTP</button>
-      <div id="otpBox" class="hidden">
-        <input id="otpInput" type="number" placeholder="6-digit OTP daalein" />
-        <button id="verifyOtpBtn" class="btn btn-primary" style="width:100%;margin-top:8px;" type="button">Verify OTP & Login</button>
-      </div>
-      <div id="authErr" class="err"></div>
+  <!-- REAL EMAIL + PASSWORD AUTH -->
+  <section id="authScreen" class="card stack">
+    <h2 style="margin:0;">Diritizzz Login</h2>
+    <p style="margin:0;color:var(--muted);font-size:13px;">Real Firebase email aur password se hi login hoga. Apna ID No. (username) khud decide karein.</p>
+    <input id="authEmail" type="email" placeholder="Email (e.g. name@gmail.com)" autocomplete="email" />
+    <input id="authPassword" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password" />
+    <input id="authHandle" type="text" placeholder="Apna ID No. / Username (e.g. ritik.syz)" required />
+    <div class="row">
+      <button id="loginBtn" class="primary" style="flex:1;">Sign In</button>
+      <button id="signupBtn" style="flex:1;">Create Account</button>
     </div>
-  </div>
+    <div id="authError" class="error"></div>
+  </section>
 
-  <!-- HOME -->
-  <div id="homeScreen" class="hidden">
-    <div class="topbar">
-      <div class="avatar-btn" id="profileBtn" title="Profile & Settings">R<span class="status-dot"></span></div>
-      <div class="brand">Diritizzz</div>
-      <div class="top-actions">
-        <button class="icon-btn" id="postBtn" type="button" title="New Post">📝</button>
-        <button class="icon-btn" id="peopleBtn" type="button" title="Search @username">👥</button>
-        <button class="icon-btn" id="postSettingsTopBtn" type="button" title="Post Settings">⚙️</button>
+  <!-- MAIN ROOM -->
+  <main id="appScreen" class="hidden room-shell">
+    <header class="topbar">
+      <div class="row">
+        <strong id="roomTitle">Room: main</strong>
+        <span id="hostBadge" class="pill host">Host: none</span>
+        <span id="liveCountPill" class="pill">Live: 0</span>
+        <span id="activeTimePill" class="pill">Active: 00:00</span>
       </div>
-    </div>
-
-    <div class="search-wrap">
-      <div class="search-box">
-        <span>🔍</span>
-        <input id="searchInput" placeholder="Search rooms, posts or @username" />
+      <div class="row">
+        <button id="searchToggleBtn">Search</button>
+        <button id="postToggleBtn">Post</button>
+        <button id="membersToggleBtn">Members</button>
+        <button id="profileBtn">Profile</button>
+        <button id="logoutBtn" class="danger">Logout</button>
       </div>
-    </div>
+    </header>
 
-    <div class="tabs">
-      <button id="tabRooms" class="tab-btn active" type="button">Party Rooms</button>
-      <button id="tabPosts" class="tab-btn" type="button">Posts</button>
-    </div>
-
-    <div id="roomsView">
-      <div class="section-title"><span>Live Rooms</span><span id="roomCountPill" style="font-size:12px;opacity:0.8;">0</span></div>
-      <div class="room-list" id="roomsList"></div>
-    </div>
-
-    <div id="postsView" class="hidden">
-      <div class="section-title">
-        <span>Posts & Views</span>
-        <div style="display:flex;gap:6px;">
-          <button id="quickCreatePostBtn" class="btn btn-primary btn-mini" type="button">+ Post</button>
-          <button id="openPostSettingsBtn" class="btn btn-secondary btn-mini" type="button">Post Settings</button>
-        </div>
+    <!-- User Search (Username + Broad/Partial Name Match) -->
+    <section id="searchBox" class="card stack hidden">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Search Users (Username / Broad Name)</strong>
+        <button id="closeSearchBtn">Close</button>
       </div>
-      <div class="post-list" id="postsList"></div>
-    </div>
-
-    <button class="fab" id="newRoomBtn" type="button">+</button>
-  </div>
-
-  <!-- RAVE-STYLE FULLSCREEN ROOM -->
-  <div id="roomScreen" class="room-screen hidden">
-    <div class="room-top">
-      <div style="display:flex;align-items:center;gap:2px;">
-        <button id="leaveRoomBtn" class="icon-btn" type="button">✕</button>
-        <button id="roomSettingsBtn" class="icon-btn" type="button" title="Room Settings">⚙️</button>
+      <div class="row">
+        <input id="searchInput" type="text" placeholder="Type @username ya broad name (e.g. rit, brod, xyz)..." style="flex:1;" />
+        <button id="searchBtn" class="primary">Search</button>
       </div>
+      <div id="searchResults" class="stack"></div>
+    </section>
 
-      <!-- TOP 4 TOGGLEABLE VOICE SEATS (click to sit / click again to leave) -->
-      <div class="seat-wrap" id="seatsContainer">
-        <div class="voice-seat" data-seat="0">
-          <span class="crown">👑</span>
-          <div class="seat-circle empty" id="seat0Av">+</div>
-          <div class="seat-name" id="seat0Name">Seat 1</div>
-        </div>
-        <div class="voice-seat" data-seat="1">
-          <div class="seat-circle empty" id="seat1Av">+</div>
-          <div class="seat-name" id="seat1Name">Seat 2</div>
-        </div>
-        <div class="voice-seat" data-seat="2">
-          <div class="seat-circle empty" id="seat2Av">+</div>
-          <div class="seat-name" id="seat2Name">Seat 3</div>
-        </div>
-        <div class="voice-seat" data-seat="3">
-          <div class="seat-circle empty" id="seat3Av">+</div>
-          <div class="seat-name" id="seat3Name">Seat 4</div>
-        </div>
+    <!-- Create Post Drawer (Video Upload + Video Link + Image + Emojis) -->
+    <section id="postBox" class="card stack hidden">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Create Post (Video / Link / Photo)</strong>
+        <button id="closePostBtn">Close</button>
       </div>
-
-      <div style="display:flex;align-items:center;gap:2px;">
-        <button id="appsLauncherBtn" class="icon-btn" type="button" title="Apps & YouTube">🔍</button>
-        <button id="membersBtn" class="icon-btn" type="button">👥<span class="badge-num" id="roomMemberCount">1</span></button>
+      <textarea id="postCaption" placeholder="Post caption likhein... (:fire:, :brod:, emojis)"></textarea>
+      <div class="row">
+        <label class="pill" style="cursor:pointer;">
+          Choose Video File
+          <input id="postVideoFile" type="file" accept="video/*,image/*" class="hidden" />
+        </label>
+        <input id="postVideoUrl" type="url" placeholder="Ya Video/Media URL (.mp4/.webm/YouTube)..." style="flex:1;" />
+        <button id="publishPostBtn" class="primary">Publish Post</button>
       </div>
-    </div>
+      <div id="postPreviewMeta" style="font-size:12px;color:var(--muted);"></div>
+      <div id="postStatus" class="status-ok"></div>
+      <div id="postsFeed" class="stack"></div>
+    </section>
 
-    <div class="player-area" id="playerArea">
-      <div style="opacity:0.7;font-size:13px;">Host can load YouTube / Apps from 🔍</div>
-    </div>
-    <div id="remoteAudioWrap" class="hidden"></div>
-
-    <div class="room-chat-wrap" id="chatList"></div>
-
-    <div class="invite-bar" id="copyInviteLinkBtn">
-      <span>🔗 Invite link:</span>
-      <span id="inviteLinkText" style="text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-    </div>
-
-    <!-- GIF + 400+ EMOJI PANEL -->
-    <div id="gifPanel" class="hidden" style="background:#141522;padding:8px 10px;border-top:1px solid rgba(255,255,255,0.12);max-height:310px;overflow-y:auto;">
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <button id="panelTabGif" class="btn btn-primary btn-mini" type="button" style="flex:1;">GIFs (400–600)</button>
-        <button id="panelTabEmoji" class="btn btn-secondary btn-mini" type="button" style="flex:1;">Emojis (400+)</button>
-        <button id="closeGifBtn" class="btn btn-secondary btn-mini" type="button">✕</button>
+    <!-- Live Members & Host Admin Transfer -->
+    <section id="membersBox" class="card stack hidden">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Live Members & Host Admin</strong>
+        <button id="closeMembersBtn">Close</button>
       </div>
+      <div id="membersList" class="row"></div>
+    </section>
 
-      <div id="gifSubPane">
-        <div style="display:flex;gap:6px;">
-          <input id="gifSearchInput" placeholder="Search GIFs / Anime / Cartoon..." style="flex:1;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.4);color:#fff;font-size:13px;" />
-          <button id="gifSearchBtn" class="btn btn-primary btn-mini" type="button">Go</button>
-        </div>
-        <div class="cat-chips">
-          <span class="chip" data-q="trending" data-mode="trending">Trending</span>
-          <span class="chip" data-q="anime">Anime</span>
-          <span class="chip" data-q="cartoon">Cartoon</span>
-          <span class="chip" data-q="animation">Animation</span>
-          <span class="chip" data-q="naruto">Naruto</span>
-          <span class="chip" data-q="funny">Funny</span>
-          <span class="chip" data-q="love">Love</span>
-          <span class="chip" data-q="party">Party</span>
-          <span class="chip" data-q="cricket">Cricket</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;opacity:0.8;margin:4px 0;">
-          <span id="gifCountLabel">Loaded: 0 GIFs</span>
-          <button id="loadMoreGifsBtn" class="btn btn-secondary btn-mini" type="button">+ Load More (up to 600)</button>
-        </div>
-        <div class="gif-grid" id="gifGrid"></div>
+    <!-- Profile / Handle editor -->
+    <section id="profileBox" class="card stack hidden">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Account & Custom ID</strong>
+        <button id="closeProfileBtn">Close</button>
       </div>
+      <div id="accountMeta" style="font-size:13px;color:var(--muted);"></div>
+      <div class="row">
+        <input id="handleInput" type="text" placeholder="Apna ID No. (3-24 chars: a-z, 0-9, ., _, -)" style="flex:1;" />
+        <button id="saveHandleBtn" class="primary">Save ID</button>
+      </div>
+      <div id="profileStatus" class="status-ok"></div>
+    </section>
 
-      <div id="emojiSubPane" class="hidden">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;opacity:0.85;">
-          <span id="emojiCountLabel">Emojis: 0</span>
-          <span style="opacity:0.7;">Tap to insert in chat</span>
-        </div>
-        <div class="emoji-grid" id="emojiGrid"></div>
+    <div class="room-banner">
+      <div><strong>Diritizzz Party Room</strong> · Synced Stage + Seats + Live Chat</div>
+      <div class="quick-actions">
+        <button type="button" id="quickSeatBtn">Seats Bar</button>
+        <button type="button" id="quickClearChatBtn">Clear View</button>
       </div>
     </div>
+    <!-- Dynamic seats bar -->
+    <section id="seatsBar" class="hidden"></section>
 
-    <div class="room-bottom">
-      <button id="micBtn" class="big-mic-btn" type="button" title="Toggle Seat & Mic">🎙️</button>
-      <input id="msgInput" placeholder="Chat (@username)..." />
-      <button id="roomTagBtn" class="bot-icon" type="button" title="Mention">@</button>
-      <button id="roomMediaBtn" class="bot-icon" type="button" title="GIF / 400+ Emoji">🖼️</button>
-      <button id="roomInviteBtn" class="bot-icon" type="button" title="Invite Friend">➕</button>
-      <button id="shareRoomBtn" class="bot-icon" type="button" title="Share">🔗</button>
-      <button id="regionBtn" class="bot-icon" type="button" title="Region">🌍</button>
-    </div>
-  </div>
+    <!-- Ordered Streaming Apps Launcher -->
+    <section id="appsBar"></section>
 
-  <!-- APPS & YOUTUBE LAUNCHER MODAL (Ordered 1..5 + working apps) -->
-  <div id="appsModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Watch Apps & YouTube</h3>
-        <button id="closeAppsBtn" class="icon-btn" type="button">✕</button>
+    <!-- Watch Stage -->
+    <section class="card stage-box">
+      <div class="row">
+        <input id="mediaUrlInput" type="url" placeholder="Paste YouTube link or direct video URL (.mp4/.webm)..." style="flex:1;" />
+        <button id="playMediaBtn" class="primary">Play</button>
+        <button id="clearMediaBtn">Clear</button>
       </div>
-      <div style="margin-top:8px;">
-        <input id="ytSearchInput" placeholder="YouTube search ya direct video/mp4 URL..." />
-        <div class="btn-row">
-          <button id="playDirectUrlBtn" class="btn btn-primary" style="flex:1;" type="button">Play in Room (Host)</button>
-          <button id="ytOpenSearchBtn" class="btn btn-secondary" type="button">Search YT</button>
-        </div>
+      <div id="videoStage" class="video-wrap">
+        <div class="stage-empty">YouTube link ya direct video link paste karke Play dabayein.</div>
       </div>
-      <div class="apps-grid">
-        <div class="app-tile rank-1" data-app="youtube">1. ▶️ YouTube</div>
-        <div class="app-tile rank-2" data-app="netflix">2. N Netflix</div>
-        <div class="app-tile rank-3" data-app="prime">3. Prime Video</div>
-        <div class="app-tile rank-4" data-app="hotstar">4. ⭐ JioHotstar</div>
-        <div class="app-tile rank-5" data-app="crunchyroll">5. Crunchyroll</div>
-        <div class="app-tile" data-app="soundcloud">SoundCloud</div>
-        <div class="app-tile" data-app="twitch">Twitch</div>
-        <div class="app-tile" data-app="drive">Drive</div>
-        <div class="app-tile" data-app="web">🌐 Web</div>
+      <div id="mediaFallbackBar" class="fallback-bar hidden">
+        <span id="mediaStatusText"></span>
+        <a id="openExternalMediaLink" href="#" target="_blank" rel="noopener noreferrer">Open External</a>
       </div>
-      <p style="font-size:11px;opacity:0.68;margin-top:10px;">YouTube direct URL room mein play ho sakta hai. Netflix, Prime Video, JioHotstar aur Crunchyroll external/companion tab mein open hote hain.</p>
-    </div>
-  </div>
+    </section>
 
-  <!-- IN-ROOM INVITE MODAL -->
-  <div id="inviteModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Invite to Room</h3>
-        <button id="closeInviteModalBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <div class="btn-row">
-        <button id="modalCopyLinkBtn" class="btn btn-primary" style="flex:1;" type="button">📋 Copy Invite Link</button>
-        <button id="modalNativeShareBtn" class="btn btn-secondary" type="button">Share</button>
-      </div>
-      <input id="inviteSearchInput" placeholder="Search @username to invite..." />
-      <div id="inviteUserList" style="margin-top:8px;"></div>
-    </div>
-  </div>
+    <!-- Messages -->
+    <section id="chatList"></section>
 
-  <!-- PROFILE SETTINGS MODAL -->
-  <div id="profileModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Diritizzz Account</h3>
-        <button id="closeProfileBtn" class="icon-btn" type="button">✕</button>
-      </div>
+    <!-- Animated Noto Emoji Picker -->
+    <section id="emojiDrawer" class="emoji-drawer hidden">
+      <div id="emojiTabs" class="emoji-tabs"></div>
+      <div id="emojiGrid" class="emoji-grid"></div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;">Animated emoji: Google Noto Emoji Animation (CC BY 4.0)</div>
+    </section>
 
-      <div class="cover-banner" id="coverBannerBox">
-        <img id="coverPreviewImg" class="hidden" alt="Cover" />
-        <button id="pickCoverBtn" class="btn btn-secondary btn-mini" type="button" style="position:absolute;right:8px;bottom:8px;">🖼️ Change Cover</button>
-        <input id="coverFileInput" type="file" accept="image/*" class="hidden" />
-      </div>
-
-      <div style="display:flex;align-items:center;gap:12px;margin-top:-26px;padding:0 8px;position:relative;z-index:2;">
-        <div class="avatar-btn" id="profilePreviewAv" style="width:66px;height:66px;font-size:22px;border-width:3px;">D</div>
-        <div style="padding-top:24px;">
-          <button id="pickDpBtn" class="btn btn-secondary btn-mini" type="button">📷 Change DP</button>
-          <input id="dpFileInput" type="file" accept="image/*" class="hidden" />
-          <input id="cameraFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
-        </div>
-      </div>
-
-      <div class="subtabs">
-        <button id="subtabSettings" class="subtab active" type="button">⚙️ Settings</button>
-        <button id="subtabProfile" class="subtab" type="button">👤 Profile</button>
-      </div>
-
-      <div id="accountMetaBox" style="margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.06);font-size:11px;line-height:1.5;opacity:0.9;"></div>
-
-      <div id="acctSettingsPane">
-        <input id="displayNameInput" placeholder="Account Name / Display Name" />
-        <input id="usernameInput" placeholder="Custom @username (Instagram style: a-z, 0-9, _, .)" />
-        <input id="countryInput" placeholder="Region / Country (e.g. India 🇮🇳)" />
-
-        <div class="pref-row">
-          <div><div class="pref-title">Quick Reaction</div><div class="pref-sub">Double-tap reaction in chat</div></div>
-          <select id="quickReactionSelect" style="width:auto;margin:0;padding:6px 8px;">
-            <option value="❤️">❤️ Heart</option>
-            <option value="🔥">🔥 Fire</option>
-            <option value="😂">😂 Laugh</option>
-            <option value="👏">👏 Clap</option>
-          </select>
-        </div>
-        <div class="pref-row">
-          <div><div class="pref-title">Auto-translate Chat</div><div class="pref-sub">Translate incoming messages</div></div>
-          <input id="autoTranslateCheck" type="checkbox" style="width:20px;height:20px;" />
-        </div>
-        <div class="pref-row">
-          <div><div class="pref-title">Restrict Invitations</div><div class="pref-sub">Only allow invites from friends</div></div>
-          <input id="restrictInvitesCheck" type="checkbox" style="width:20px;height:20px;" />
-        </div>
-        <div class="pref-row">
-          <div><div class="pref-title">Hide Location</div><div class="pref-sub">Do not show location status</div></div>
-          <input id="hideLocationCheck" type="checkbox" style="width:20px;height:20px;" />
-        </div>
-        <div class="pref-row">
-          <div><div class="pref-title">Hide Mature Content</div><div class="pref-sub">Filter explicit media</div></div>
-          <input id="hideMatureCheck" type="checkbox" style="width:20px;height:20px;" />
-        </div>
-        <div class="pref-row">
-          <div><div class="pref-title">Include 18+ NSFW</div><div class="pref-sub">Show NSFW content on profile</div></div>
-          <input id="includeNsfwCheck" type="checkbox" style="width:20px;height:20px;" />
-        </div>
-        <div class="pref-row">
-          <div><div class="pref-title">Online Status</div><div class="pref-sub">Show Online / Hidden</div></div>
-          <input id="onlineVisibleCheck" type="checkbox" checked style="width:20px;height:20px;" />
-        </div>
-      </div>
-
-      <div id="acctProfilePane" class="hidden">
-        <div class="btn-row">
-          <button id="previewFriendBtn" class="btn btn-secondary btn-mini" style="flex:1;" type="button">👥 View as friend</button>
-          <button id="previewNonFriendBtn" class="btn btn-secondary btn-mini" style="flex:1;" type="button">👁️ View as non-friend</button>
-        </div>
-        <textarea id="bioInput" rows="2" placeholder="BIO — Write something about yourself..."></textarea>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
-          <b style="font-size:13px;">GALLERY</b>
-          <button id="addGalleryBtn" class="btn btn-secondary btn-mini" type="button">+ Add Photo</button>
-          <input id="galleryFileInput" type="file" accept="image/*" class="hidden" />
-        </div>
-        <div class="gallery-grid" id="galleryGrid"></div>
-        <div class="btn-row" style="margin-top:12px;">
-          <div class="pref-row" style="flex:1;margin:0;"><div><div class="pref-title">Online</div><div id="statsOnlineLabel" class="pref-sub">Visible</div></div></div>
-          <div class="pref-row" style="flex:1;margin:0;"><div><div class="pref-title">Watch Time</div><div id="statsTimeLabel" class="pref-sub">0 hrs</div></div></div>
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button id="saveProfileBtn" class="btn btn-primary" style="flex:1;" type="button">Save All</button>
-        <button id="logoutBtn" class="btn btn-danger" type="button">Logout</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PHOTO SOURCE PICKER MODAL -->
-  <div id="dpSourceModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Choose Photo Source</h3>
-        <button id="closeDpSourceBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <div class="dp-source-list">
-        <button id="srcGalleryBtn" class="dp-source-btn" type="button">🖼️ Gallery (Upload & Auto-Compress)</button>
-        <button id="srcCameraBtn" class="dp-source-btn" type="button">📷 Camera</button>
-        <button id="srcGiphyBtn" class="dp-source-btn" type="button">🎞️ GIPHY Avatar / GIF URL</button>
-        <button id="srcGoogleUrlBtn" class="dp-source-btn" type="button">🌐 Google / Image URL</button>
-        <button id="srcResetGoogleBtn" class="dp-source-btn" type="button">↩️ Reset to Google Photo</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PROFILE PREVIEW CARD MODAL -->
-  <div id="profilePreviewModal" class="modal-bg hidden">
-    <div class="sheet" style="text-align:center;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 id="previewModeTitle">Profile Preview</h3>
-        <button id="closePreviewModalBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <div id="previewCardBody" style="margin-top:12px;"></div>
-    </div>
-  </div>
-
-  <!-- POST SETTINGS MODAL -->
-  <div id="postSettingsModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Post Settings</h3>
-        <button id="closePostSettingsBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <label style="display:block;font-size:13px;margin-top:10px;">Default Post Privacy</label>
-      <select id="postPrivacySelect">
-        <option value="public">Public (Everyone)</option>
-        <option value="friends">Friends Only</option>
-        <option value="private">Only Me</option>
-      </select>
-      <label style="display:block;font-size:13px;margin-top:10px;">
-        <input id="allowCommentsCheck" type="checkbox" style="width:auto;margin-right:6px;" checked /> Allow @mentions & comments
-      </label>
-      <button id="savePostSettingsBtn" class="btn btn-primary" style="width:100%;margin-top:14px;" type="button">Save Post Settings</button>
-    </div>
-  </div>
-
-  <!-- ROOM SETTINGS MODAL -->
-  <div id="roomSettingsModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Room Settings</h3>
-        <button id="closeRoomSettingsBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <p id="roomRoleText" style="font-size:13px;margin-top:8px;opacity:0.85;"></p>
-      <button id="hostPlayPauseBtn" class="btn btn-secondary" style="width:100%;margin-top:10px;" type="button">⏯ Host Play / Pause Toggle</button>
-    </div>
-  </div>
-
-  <!-- CREATE ROOM MODAL -->
-  <div id="createRoomModal" class="modal-bg hidden">
-    <div class="sheet">
-      <h3>Create Party Room</h3>
-      <input id="newRoomTitle" placeholder="Room Title (e.g. Match Night)" />
-      <div class="btn-row">
-        <button id="cancelCreateRoomBtn" class="btn btn-secondary" type="button">Cancel</button>
-        <button id="confirmCreateRoomBtn" class="btn btn-primary" style="flex:1;" type="button">Create & Join</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CREATE POST MODAL -->
-  <div id="createPostModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>New Post</h3>
-        <button id="closeCreatePostBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <textarea id="postTextInput" rows="3" placeholder="Kuch likho (@username tag)..."></textarea>
-      <input id="postMediaInput" placeholder="Image/GIF URL (optional)" />
-      <button id="publishPostBtn" class="btn btn-primary" style="width:100%;margin-top:10px;" type="button">Publish Post</button>
-    </div>
-  </div>
-
-  <!-- SEARCH @USERNAME MODAL -->
-  <div id="peopleModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Search by @username</h3>
-        <button id="closePeopleBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <input id="peopleSearchInput" placeholder="Type @username..." />
-      <div id="peopleResults" style="margin-top:8px;"></div>
-    </div>
-  </div>
-
-  <!-- MEMBERS MODAL -->
-  <div id="membersModal" class="modal-bg hidden">
-    <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>Live Members in Room</h3>
-        <button id="closeMembersBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <div id="membersList" style="margin-top:8px;"></div>
-    </div>
-  </div>
+    <!-- Controls -->
+    <form id="chatForm" class="composer">
+      <button id="micBtn" type="button" title="Toggle Mic & Seat">Mic</button>
+      <button id="emojiToggleBtn" type="button" title="Animated Emojis">Emoji</button>
+      <input id="msgInput" type="text" placeholder="Type a message..." autocomplete="off" />
+      <button id="shareBtn" type="button" title="Copy Room Link">Share</button>
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-      RecaptchaVerifier, signInWithPhoneNumber, signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc,
-      onSnapshot, query, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove
-    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+      getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs,
+      query, orderBy, limit, onSnapshot, deleteDoc, serverTimestamp, runTransaction, writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getStorage, ref as storageRef, uploadBytes, getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDgToyF5_IeYROHF8hfLcY0g9IEBEgD9FY",
@@ -601,756 +503,856 @@
       appId: "1:561302037195:web:8c8ba829660bc7c3ab314e",
       measurementId: "G-5W01S1MLPY"
     };
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    const storage = getStorage(app);
 
-    const $ = (id) => document.getElementById(id);
-    const authScreen = $("authScreen"), homeScreen = $("homeScreen"), roomScreen = $("roomScreen");
-    let meUser = null, myProfile = { username: "", displayName: "", photoURL: "", bio: "", postPrivacy: "public" };
-    const userCache = new Map();
-    let activeRoomId = null, activeRoomData = null, unsubRoom = null, unsubMsgs = null;
-    let localStream = null, isMuted = false, unsubVoice = null;
-    const peerConns = new Map();
-    const ICE_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-    const SEAT_COUNT = 4;
+    const CUSTOM_EMOJI_CODES = {
+      ":fire:": "🔥", ":heart:": "❤️", ":laugh:": "😂", ":party:": "🥳",
+      ":mic:": "🎤", ":video:": "🎬", ":crown:": "👑", ":clap:": "👏",
+      ":rocket:": "🚀", ":star:": "⭐", ":brod:": "🚨", ":thumbsup:": "👍",
+      ":eyes:": "👀", ":cool:": "😎", ":cry:": "😭", ":pray:": "🙏"
+    };
 
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i));
+    const toList = s => Array.from(s);
+
+    const NOTO_EMOJIS = {
+      "Faces":   [...range(0x1F600, 0x1F64F), ...range(0x1F910, 0x1F92F), ...range(0x1F970, 0x1F97A), "🤠","🥳","🥸","🤓","🧐","🤡","🤑","🥶","🥵","🥴","🤯","🫠","🫢","🫣","🫡","🥹"],
+      "Hearts":  toList("❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝💟💌😍🥰😘😻💑💏"),
+      "Hands":   [...range(0x1F44A, 0x1F450), ...range(0x1F90C, 0x1F91F), ...toList("🙌🙏💪🦾✌️☝️✋🖐️🖖🫶🫰🫵🫱🫲🫳🫴")],
+      "People":  [...range(0x1F466, 0x1F469), ...toList("👶🧒🧑👱👴👵🧓👮🕵️💂👷🤴👸🤵👰🤰🎅🤶🦸🦹🧙🧚🧛🧜🧝🧞🧟💃🕺👯🏃🚶🧘")],
+      "Animals": [...range(0x1F400, 0x1F43F), ...toList("🦁🦊🦝🦄🦓🦒🦘🦥🦦🦨🦩🦚🦜🦢🦉🦇🦋🐝🐞🦂🦀🦞🦑🐙🦈🐬🐳🐋🐠")],
+      "Nature":  toList("🌱🌲🌳🌴🌵🌷🌸🌹🌺🌻🌼🍀🍁🍂🍃🌾💐🌍🌎🌏🌙🌛🌜🌝🌞⭐🌟✨⚡🔥🌈☀️⛅☁️🌧️⛈️❄️☃️💧🌊"),
+      "Food":    [...range(0x1F345, 0x1F37F), ...toList("🥐🥖🥨🥞🧇🥓🥩🍗🍖🌭🍔🍟🍕🥪🌮🌯🥗🍿🥤🧋🍩🍪🎂🍰")],
+      "Sports":  [...range(0x1F380, 0x1F3CF), ...toList("⚽🏀🏈⚾🎾🏐🏉🎱🏓🏸🥊🥋⛳🏹🎣🎮🎯🎲🧩♟️🎰🎳")],
+      "Travel":  [...range(0x1F680, 0x1F6A4), ...toList("🚗🚕🚙🚌🚎🏎️🚓🚑🚒🚚🚜🏍️🛵🚲✈️🛫🛬🚁🚀🛸⛵🚤🛳️")],
+      "Objects": toList("🪙💰💎💸💵💳🎁🎈🎉🎊🏆🥇🥈🥉👑💍🔔📱💻⌚📷🎥📺🎵🎶🎤🎧🎸🥁🔑🔒💡🔦🧲💣🔫⚔️🛡️🧿🪄🔮"),
+      "Symbols": toList("🚨⚠️❗❓‼️⁉️💯💢💥💦💨💫💤🕳️🚫⛔✅❌⭕🔴🟠🟡🟢🔵🟣⚫⚪🟤🔺🔻💠🔆🆒🆕🆓🆗🆙🔝🔥🎦📶")
+    };
+
+    const ALL_NOTO_EMOJIS = Array.from(new Set(Object.values(NOTO_EMOJIS).flat()))
+      .sort((a, b) => b.length - a.length);
+
+    const notoCode = e => Array.from(e)
+      .map(c => c.codePointAt(0).toString(16))
+      .filter(hex => hex !== "fe0f")
+      .join("_");
+    const notoUrl = (e, ext) => `https://fonts.gstatic.com/s/e/notoemoji/latest/${notoCode(e)}/512.${ext}`;
+
+    function createNotoImg(e, cls = "") {
+      const img = document.createElement("img");
+      img.alt = e;
+      img.loading = "lazy";
+      img.decoding = "async";
+      if (cls) img.className = cls;
+      img.src = notoUrl(e, "webp");
+      img.onerror = () => {
+        if (!img.dataset.gif) {
+          img.dataset.gif = "1";
+          img.src = notoUrl(e, "gif");
+        } else {
+          img.replaceWith(document.createTextNode(e));
+        }
+      };
+      return img;
     }
-    function safeUrl(u) {
-      if (!u) return "";
-      try { const p = new URL(u, location.origin); return (p.protocol === "https:" || p.protocol === "http:" || p.protocol === "data:") ? p.href : ""; }
-      catch { return ""; }
+
+    const STREAMING_APPS = [
+      { name: "YouTube", url: "https://m.youtube.com", pkg: "com.google.android.youtube" },
+      { name: "Netflix", url: "https://www.netflix.com", pkg: "com.netflix.mediaclient" },
+      { name: "Prime", url: "https://www.primevideo.com", pkg: "com.amazon.avod.thirdpartyclient" },
+      { name: "Hotstar", url: "https://www.hotstar.com", pkg: "in.startv.hotstar" },
+      { name: "Crunchyroll", url: "https://www.crunchyroll.com", pkg: "com.crunchyroll.crunchyroid" }
+    ];
+
+    const params = new URLSearchParams(location.search);
+    const roomId = (params.get("room") || "main").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "main";
+
+    const el = {
+      authScreen: document.getElementById("authScreen"),
+      appScreen: document.getElementById("appScreen"),
+      authEmail: document.getElementById("authEmail"),
+      authPassword: document.getElementById("authPassword"),
+      authHandle: document.getElementById("authHandle"),
+      authError: document.getElementById("authError"),
+      loginBtn: document.getElementById("loginBtn"),
+      signupBtn: document.getElementById("signupBtn"),
+      logoutBtn: document.getElementById("logoutBtn"),
+      searchToggleBtn: document.getElementById("searchToggleBtn"),
+      closeSearchBtn: document.getElementById("closeSearchBtn"),
+      searchBox: document.getElementById("searchBox"),
+      searchInput: document.getElementById("searchInput"),
+      searchBtn: document.getElementById("searchBtn"),
+      searchResults: document.getElementById("searchResults"),
+      postToggleBtn: document.getElementById("postToggleBtn"),
+      closePostBtn: document.getElementById("closePostBtn"),
+      postBox: document.getElementById("postBox"),
+      postCaption: document.getElementById("postCaption"),
+      postVideoFile: document.getElementById("postVideoFile"),
+      postVideoUrl: document.getElementById("postVideoUrl"),
+      publishPostBtn: document.getElementById("publishPostBtn"),
+      postPreviewMeta: document.getElementById("postPreviewMeta"),
+      postStatus: document.getElementById("postStatus"),
+      postsFeed: document.getElementById("postsFeed"),
+      membersToggleBtn: document.getElementById("membersToggleBtn"),
+      closeMembersBtn: document.getElementById("closeMembersBtn"),
+      membersBox: document.getElementById("membersBox"),
+      membersList: document.getElementById("membersList"),
+      profileBtn: document.getElementById("profileBtn"),
+      closeProfileBtn: document.getElementById("closeProfileBtn"),
+      profileBox: document.getElementById("profileBox"),
+      accountMeta: document.getElementById("accountMeta"),
+      handleInput: document.getElementById("handleInput"),
+      saveHandleBtn: document.getElementById("saveHandleBtn"),
+      profileStatus: document.getElementById("profileStatus"),
+      roomTitle: document.getElementById("roomTitle"),
+      hostBadge: document.getElementById("hostBadge"),
+      liveCountPill: document.getElementById("liveCountPill"),
+      activeTimePill: document.getElementById("activeTimePill"),
+      seatsBar: document.getElementById("seatsBar"),
+      appsBar: document.getElementById("appsBar"),
+      mediaUrlInput: document.getElementById("mediaUrlInput"),
+      playMediaBtn: document.getElementById("playMediaBtn"),
+      clearMediaBtn: document.getElementById("clearMediaBtn"),
+      videoStage: document.getElementById("videoStage"),
+      mediaFallbackBar: document.getElementById("mediaFallbackBar"),
+      mediaStatusText: document.getElementById("mediaStatusText"),
+      openExternalMediaLink: document.getElementById("openExternalMediaLink"),
+      chatList: document.getElementById("chatList"),
+      emojiDrawer: document.getElementById("emojiDrawer"),
+      emojiTabs: document.getElementById("emojiTabs"),
+      emojiGrid: document.getElementById("emojiGrid"),
+      emojiToggleBtn: document.getElementById("emojiToggleBtn"),
+      chatForm: document.getElementById("chatForm"),
+      msgInput: document.getElementById("msgInput"),
+      micBtn: document.getElementById("micBtn"),
+      shareBtn: document.getElementById("shareBtn")
+    };
+
+    let currentUser = null;
+    let currentHandle = "";
+    let currentHostUid = null;
+    let currentHostHandle = null;
+    let latestMembers = [];
+    let seatsDrawerOpen = false;
+    let latestSeats = [];
+    let activeSeconds = 0;
+    let timerInterval = null;
+    let heartbeatInterval = null;
+    let unsubRoom = null;
+    let unsubMembers = null;
+    let unsubSeats = null;
+    let unsubMsgs = null;
+    let unsubPosts = null;
+    let chatResetInFlight = false;
+    let lastChatResetAt = 0;
+    let selectedPostFile = null;
+    let lastFocusedInput = el.msgInput;
+    let activeEmojiCategory = Object.keys(NOTO_EMOJIS)[0];
+
+    function applyEmojiCodes(text) {
+      let out = String(text || "");
+      for (const [code, emoji] of Object.entries(CUSTOM_EMOJI_CODES)) {
+        out = out.split(code).join(emoji);
+      }
+      return out;
     }
 
-    function compressImageFile(file, maxW = 360, quality = 0.72) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxW / img.width);
-            const c = document.createElement("canvas");
-            c.width = Math.round(img.width * scale);
-            c.height = Math.round(img.height * scale);
-            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-            resolve(c.toDataURL("image/jpeg", quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+    function appendRichText(container, text) {
+      const converted = applyEmojiCodes(text || "");
+      const codePointsCount = Array.from(converted.replace(/\s/g, "")).length;
+      const emojiOnly = codePointsCount > 0 && codePointsCount <= 6;
+      let i = 0;
+      while (i < converted.length) {
+        const hit = ALL_NOTO_EMOJIS.find(e => converted.startsWith(e, i));
+        if (hit) {
+          container.appendChild(createNotoImg(hit, `noto-emoji ${emojiOnly ? "" : "sm"}`.trim()));
+          i += hit.length;
+        } else {
+          container.appendChild(document.createTextNode(converted[i]));
+          i++;
+        }
+      }
+    }
+
+    function renderEmojiDrawer() {
+      const categories = Object.keys(NOTO_EMOJIS);
+      el.emojiTabs.innerHTML = "";
+      categories.forEach((name) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.textContent = name;
+        tab.className = name === activeEmojiCategory ? "on" : "";
+        tab.addEventListener("click", () => {
+          activeEmojiCategory = name;
+          renderEmojiDrawer();
+        });
+        el.emojiTabs.appendChild(tab);
       });
+
+      el.emojiGrid.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      (NOTO_EMOJIS[activeEmojiCategory] || []).forEach((emoji) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "emoji-btn";
+        btn.title = emoji;
+        btn.appendChild(createNotoImg(emoji));
+        btn.addEventListener("click", () => {
+          const target = lastFocusedInput || el.msgInput;
+          target.value = (target.value || "") + emoji;
+          target.focus();
+        });
+        frag.appendChild(btn);
+      });
+      el.emojiGrid.appendChild(frag);
     }
 
-    // AUTH
-    const isInAppBrowser = /Instagram|FBAN|FBAV|Line|Snapchat|wv/i.test(navigator.userAgent || "");
-    getRedirectResult(auth).catch((e) => { if (e?.message) $("authErr").textContent = e.message; });
-    $("googleLoginBtn").onclick = async () => {
-      $("authErr").textContent = "";
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      try {
-        if (isInAppBrowser) await signInWithRedirect(auth, provider);
-        else await signInWithPopup(auth, provider);
-      } catch (e) {
-        if (e?.code === "auth/popup-blocked" || e?.code === "auth/operation-not-supported-in-this-environment") {
-          await signInWithRedirect(auth, provider).catch((err) => { $("authErr").textContent = err.message; });
-        } else $("authErr").textContent = e.message;
-      }
-    };
-    let recaptcha = null, confirmResult = null;
-    $("sendOtpBtn").onclick = async () => {
-      $("authErr").textContent = "";
-      const phone = $("phoneInput").value.trim();
-      if (!phone.startsWith("+")) { $("authErr").textContent = "Country code ke saath daalein (e.g. +919876543210)"; return; }
-      try {
-        if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, "recaptcha-container", { size: "normal" });
-        confirmResult = await signInWithPhoneNumber(auth, phone, recaptcha);
-        $("otpBox").classList.remove("hidden");
-      } catch (e) { $("authErr").textContent = e.message; }
-    };
-    $("verifyOtpBtn").onclick = async () => {
-      try { await confirmResult.confirm($("otpInput").value.trim()); }
-      catch (e) { $("authErr").textContent = e.message; }
-    };
-
-    onAuthStateChanged(auth, async (u) => {
-      meUser = u;
-      if (!u) {
-        homeScreen.classList.add("hidden"); roomScreen.classList.add("hidden"); authScreen.classList.remove("hidden");
-        return;
-      }
-      authScreen.classList.add("hidden"); homeScreen.classList.remove("hidden");
-      const uRef = doc(db, "users", u.uid);
-      const snap = await getDoc(uRef);
-      if (!snap.exists()) {
-        const base = (u.email || u.phoneNumber || u.uid).split("@")[0].replace(/[^a-zA-Z0-9_.]/g, "").toLowerCase().slice(0, 14) || "user";
-        myProfile = { username: base, displayName: u.displayName || base, photoURL: u.photoURL || "", bio: "", postPrivacy: "public" };
-        await setDoc(uRef, { ...myProfile, email: u.email || "", phone: u.phoneNumber || "", createdAt: serverTimestamp() }, { merge: true });
-      } else {
-        myProfile = { ...myProfile, ...snap.data() };
-      }
-      renderMyAvatar();
-      listenUsers(); listenRooms(); listenPosts();
-      const joinId = new URLSearchParams(location.search).get("room");
-      if (joinId) openRoom(joinId);
+    [el.msgInput, el.postCaption].forEach((inp) => {
+      inp.addEventListener("focus", () => { lastFocusedInput = inp; });
     });
 
-    function renderMyAvatar() {
-      const el = $("profileBtn");
-      const photo = safeUrl(myProfile.photoURL);
-      el.innerHTML = photo
-        ? `<img src="${esc(photo)}" class="avatar-img" /><span class="status-dot"></span>`
-        : `${esc((myProfile.username || "R")[0].toUpperCase())}<span class="status-dot"></span>`;
+    function parseAndValidateHandle(raw) {
+      const cleaned = (raw || "").trim().replace(/^@+/, "").toLowerCase();
+      if (!/^[a-z0-9._-]{3,24}$/.test(cleaned)) {
+        return { ok: false, value: "", error: "ID No. 3-24 chars ka hona chahiye (sirf a-z, 0-9, ., _, -)." };
+      }
+      return { ok: true, value: cleaned, error: "" };
     }
 
-    function listenUsers() {
-      onSnapshot(query(collection(db, "users"), limit(250)), (s) => {
-        userCache.clear();
-        s.forEach((d) => userCache.set(d.id, { uid: d.id, ...d.data() }));
-        if (meUser && userCache.has(meUser.uid)) { myProfile = { ...myProfile, ...userCache.get(meUser.uid) }; renderMyAvatar(); }
-      });
+    function formatDuration(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h > 0
+        ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`
+        : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
     }
 
-    // Tabs
-    $("tabRooms").onclick = () => { $("tabRooms").classList.add("active"); $("tabPosts").classList.remove("active"); $("roomsView").classList.remove("hidden"); $("postsView").classList.add("hidden"); };
-    $("tabPosts").onclick = () => { $("tabPosts").classList.add("active"); $("tabRooms").classList.remove("active"); $("postsView").classList.remove("hidden"); $("roomsView").classList.add("hidden"); };
-
-    // Profile Settings
-    let dpPickerTarget = "dp";
-    function renderCoverAndGallery() {
-      const covImg = $("coverPreviewImg");
-      const cov = safeUrl(myProfile.coverURL);
-      if (cov) { covImg.src = cov; covImg.classList.remove("hidden"); }
-      else covImg.classList.add("hidden");
-
-      const gBox = $("galleryGrid"); gBox.innerHTML = "";
-      (Array.isArray(myProfile.gallery) ? myProfile.gallery : []).forEach((url) => {
-        const s = safeUrl(url); if (!s) return;
-        const img = document.createElement("img"); img.src = s; img.className = "gallery-item"; gBox.appendChild(img);
-      });
-      $("statsOnlineLabel").textContent = $("onlineVisibleCheck").checked ? "Online" : "Hidden";
-      $("statsTimeLabel").textContent = `${myProfile.watchHours || 0} hrs`;
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+      return m && m[1] ? m[1] : null;
     }
 
-    $("subtabSettings").onclick = () => {
-      $("subtabSettings").classList.add("active"); $("subtabProfile").classList.remove("active");
-      $("acctSettingsPane").classList.remove("hidden"); $("acctProfilePane").classList.add("hidden");
-    };
-    $("subtabProfile").onclick = () => {
-      $("subtabProfile").classList.add("active"); $("subtabSettings").classList.remove("active");
-      $("acctProfilePane").classList.remove("hidden"); $("acctSettingsPane").classList.add("hidden");
-      renderCoverAndGallery();
-    };
+    function isSafeHttpUrl(url) {
+      try {
+        const u = new URL(url);
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
 
-    $("profileBtn").onclick = () => {
-      $("displayNameInput").value = myProfile.displayName || meUser?.displayName || "";
-      $("usernameInput").value = myProfile.username || "";
-      $("countryInput").value = myProfile.country || "India 🇮🇳";
-      $("bioInput").value = myProfile.bio || "";
-      $("quickReactionSelect").value = myProfile.quickReaction || "❤️";
-      $("autoTranslateCheck").checked = Boolean(myProfile.autoTranslate);
-      $("restrictInvitesCheck").checked = Boolean(myProfile.restrictInvites);
-      $("hideLocationCheck").checked = Boolean(myProfile.hideLocation);
-      $("hideMatureCheck").checked = Boolean(myProfile.hideMature);
-      $("includeNsfwCheck").checked = Boolean(myProfile.includeNsfw);
-      $("onlineVisibleCheck").checked = myProfile.onlineVisible !== false;
-      const provider = meUser?.providerData?.[0]?.providerId || "verified";
-      $("accountMetaBox").innerHTML = `
-        <div><b>Real ID (UID):</b> ${esc(meUser?.uid || "-")}</div>
-        <div><b>Account:</b> ${esc(meUser?.email || meUser?.phoneNumber || "Verified Account")} (${esc(provider)})</div>
-        <div><b>Custom Handle:</b> @${esc(myProfile.username || "not_set")}</div>`;
-      const pUrl = safeUrl(myProfile.photoURL);
-      $("profilePreviewAv").innerHTML = pUrl ? `<img src="${esc(pUrl)}" class="avatar-img" />` : esc((myProfile.username || "D")[0].toUpperCase());
-      renderCoverAndGallery();
-      $("profileModal").classList.remove("hidden");
-    };
-    $("closeProfileBtn").onclick = () => $("profileModal").classList.add("hidden");
-    $("pickDpBtn").onclick = () => { dpPickerTarget = "dp"; $("dpSourceModal").classList.remove("hidden"); };
-    $("pickCoverBtn").onclick = () => { dpPickerTarget = "cover"; $("dpSourceModal").classList.remove("hidden"); };
-    $("closeDpSourceBtn").onclick = () => $("dpSourceModal").classList.add("hidden");
-    $("srcGalleryBtn").onclick = () => { $("dpSourceModal").classList.add("hidden"); (dpPickerTarget === "cover" ? $("coverFileInput") : $("dpFileInput")).click(); };
-    $("srcCameraBtn").onclick = () => { $("dpSourceModal").classList.add("hidden"); $("cameraFileInput").click(); };
-    $("srcGiphyBtn").onclick = () => {
-      $("dpSourceModal").classList.add("hidden");
-      const url = safeUrl(prompt("GIPHY / GIF image URL paste karein:")); if (!url) return;
-      if (dpPickerTarget === "cover") myProfile.coverURL = url;
-      else { myProfile.photoURL = url; $("profilePreviewAv").innerHTML = `<img src="${esc(url)}" class="avatar-img" />`; }
-      renderCoverAndGallery();
-    };
-    $("srcGoogleUrlBtn").onclick = () => {
-      $("dpSourceModal").classList.add("hidden");
-      const url = safeUrl(prompt("Google / Direct image URL paste karein:")); if (!url) return;
-      if (dpPickerTarget === "cover") myProfile.coverURL = url;
-      else { myProfile.photoURL = url; $("profilePreviewAv").innerHTML = `<img src="${esc(url)}" class="avatar-img" />`; }
-      renderCoverAndGallery();
-    };
-    $("srcResetGoogleBtn").onclick = () => {
-      $("dpSourceModal").classList.add("hidden");
-      myProfile.photoURL = meUser?.photoURL || "";
-      const s = safeUrl(myProfile.photoURL);
-      $("profilePreviewAv").innerHTML = s ? `<img src="${esc(s)}" class="avatar-img" />` : esc((myProfile.username || "D")[0].toUpperCase());
-    };
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    }
 
-    $("dpFileInput").onchange = async () => {
-      const f = $("dpFileInput").files?.[0]; if (!f) return;
-      const dataUrl = await compressImageFile(f, 320, 0.72);
-      myProfile.photoURL = dataUrl;
-      $("profilePreviewAv").innerHTML = `<img src="${esc(dataUrl)}" class="avatar-img" />`;
-    };
-    $("cameraFileInput").onchange = async () => {
-      const f = $("cameraFileInput").files?.[0]; if (!f) return;
-      const dataUrl = await compressImageFile(f, 480, 0.72);
-      if (dpPickerTarget === "cover") myProfile.coverURL = dataUrl;
-      else { myProfile.photoURL = dataUrl; $("profilePreviewAv").innerHTML = `<img src="${esc(dataUrl)}" class="avatar-img" />`; }
-      renderCoverAndGallery();
-    };
-    $("coverFileInput").onchange = async () => {
-      const f = $("coverFileInput").files?.[0]; if (!f) return;
-      myProfile.coverURL = await compressImageFile(f, 640, 0.7);
-      renderCoverAndGallery();
-    };
-    $("addGalleryBtn").onclick = () => $("galleryFileInput").click();
-    $("galleryFileInput").onchange = async () => {
-      const f = $("galleryFileInput").files?.[0]; if (!f) return;
-      const dataUrl = await compressImageFile(f, 420, 0.7);
-      myProfile.gallery = Array.isArray(myProfile.gallery) ? [...myProfile.gallery, dataUrl].slice(-12) : [dataUrl];
-      renderCoverAndGallery();
-    };
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
 
-    const openPreviewCard = (modeLabel, isFriend) => {
-      $("previewModeTitle").textContent = modeLabel;
-      const showLoc = isFriend || !myProfile.hideLocation;
-      const cov = safeUrl(myProfile.coverURL);
-      const av = safeUrl(myProfile.photoURL);
-      $("previewCardBody").innerHTML = `
-        <div style="border-radius:14px;overflow:hidden;background:rgba(255,255,255,0.08);padding-bottom:14px;">
-          ${cov ? `<img src="${esc(cov)}" style="width:100%;height:96px;object-fit:cover;" />` : `<div style="height:76px;background:linear-gradient(135deg,#2d1b69,#6c2bd9);"></div>`}
-          <div style="margin-top:-28px;">${av ? `<img src="${esc(av)}" style="width:62px;height:62px;border-radius:50%;border:3px solid #fff;object-fit:cover;" />` : ""}</div>
-          <div style="font-size:18px;font-weight:800;margin-top:6px;">${esc(myProfile.displayName || myProfile.username || "User")}</div>
-          <div style="font-size:12px;opacity:0.78;">@${esc(myProfile.username || "user")} ${showLoc ? esc(myProfile.country || "") : ""}</div>
-          <div style="font-size:13px;margin-top:8px;padding:0 12px;">${esc(myProfile.bio || "")}</div>
-        </div>`;
-      $("profilePreviewModal").classList.remove("hidden");
-    };
-    $("previewFriendBtn").onclick = () => openPreviewCard("View as friend", true);
-    $("previewNonFriendBtn").onclick = () => openPreviewCard("View as non-friend", false);
-    $("closePreviewModalBtn").onclick = () => $("profilePreviewModal").classList.add("hidden");
-
-    $("saveProfileBtn").onclick = async () => {
-      // Instagram-style custom username: 3-30 chars, lowercase a-z, 0-9, _, . (no auto-random suffix)
-      const raw = $("usernameInput").value.trim().toLowerCase().replace(/^@/, "");
-      if (!/^[a-z0-9._]{3,30}$/.test(raw) || raw.startsWith(".") || raw.endsWith(".") || raw.includes("..")) {
-        alert("Instagram-style username likhein (3-30 chars: a-z, 0-9, _, . — starting/ending dot nahi)");
+    function renderVideoStage(rawUrl) {
+      const url = (rawUrl || "").trim();
+      if (!url) {
+        el.videoStage.innerHTML = `<div class="stage-empty">YouTube link ya direct video link paste karke Play dabayein.</div>`;
+        el.mediaFallbackBar.classList.add("hidden");
         return;
       }
-      const dname = $("displayNameInput").value.trim() || raw;
-      myProfile.username = raw;
-      myProfile.displayName = dname;
-      myProfile.country = $("countryInput").value.trim() || "India 🇮🇳";
-      myProfile.bio = $("bioInput").value.trim();
-      myProfile.quickReaction = $("quickReactionSelect").value;
-      myProfile.autoTranslate = $("autoTranslateCheck").checked;
-      myProfile.restrictInvites = $("restrictInvitesCheck").checked;
-      myProfile.hideLocation = $("hideLocationCheck").checked;
-      myProfile.hideMature = $("hideMatureCheck").checked;
-      myProfile.includeNsfw = $("includeNsfwCheck").checked;
-      myProfile.onlineVisible = $("onlineVisibleCheck").checked;
-      await setDoc(doc(db, "users", meUser.uid), {
-        username: raw, displayName: dname, country: myProfile.country, bio: myProfile.bio,
-        photoURL: myProfile.photoURL || "", coverURL: myProfile.coverURL || "",
-        gallery: Array.isArray(myProfile.gallery) ? myProfile.gallery : [],
-        quickReaction: myProfile.quickReaction, autoTranslate: myProfile.autoTranslate,
-        restrictInvites: myProfile.restrictInvites, hideLocation: myProfile.hideLocation,
-        hideMature: myProfile.hideMature, includeNsfw: myProfile.includeNsfw,
-        onlineVisible: myProfile.onlineVisible, uid: meUser.uid,
-        email: meUser.email || myProfile.email || "", phone: meUser.phoneNumber || myProfile.phone || ""
-      }, { merge: true });
-      renderMyAvatar();
-      $("profileModal").classList.add("hidden");
-      alert("Profile, @username, bio & settings save ho gaye!");
-    };
-    $("logoutBtn").onclick = async () => { $("profileModal").classList.add("hidden"); await signOut(auth); };
-
-    // Post Settings
-    const openPS = () => { $("postPrivacySelect").value = myProfile.postPrivacy || "public"; $("postSettingsModal").classList.remove("hidden"); };
-    $("postSettingsTopBtn").onclick = openPS;
-    $("openPostSettingsBtn").onclick = openPS;
-    $("closePostSettingsBtn").onclick = () => $("postSettingsModal").classList.add("hidden");
-    $("savePostSettingsBtn").onclick = async () => {
-      myProfile.postPrivacy = $("postPrivacySelect").value;
-      await setDoc(doc(db, "users", meUser.uid), { postPrivacy: myProfile.postPrivacy, allowComments: $("allowCommentsCheck").checked }, { merge: true });
-      $("postSettingsModal").classList.add("hidden");
-      alert("Post settings saved!");
-    };
-
-    // Search @username
-    $("peopleBtn").onclick = () => { renderPeople(); $("peopleModal").classList.remove("hidden"); };
-    $("closePeopleBtn").onclick = () => $("peopleModal").classList.add("hidden");
-    $("peopleSearchInput").oninput = renderPeople;
-    function renderPeople() {
-      const q = $("peopleSearchInput").value.trim().toLowerCase().replace(/^@/, "");
-      const box = $("peopleResults"); box.innerHTML = "";
-      [...userCache.values()].filter(u => !q || String(u.username || "").includes(q)).slice(0, 30).forEach((u) => {
-        const row = document.createElement("div"); row.className = "user-hit";
-        row.innerHTML = `<div><b>@${esc(u.username || "user")}</b><div style="font-size:11px;opacity:0.7;">${esc(u.bio || "")}</div></div>`;
-        box.appendChild(row);
-      });
-    }
-
-    // Rooms
-    function normalizeSeats(raw) {
-      const arr = Array.isArray(raw) ? raw.slice(0, SEAT_COUNT) : [];
-      while (arr.length < SEAT_COUNT) arr.push(null);
-      return arr;
-    }
-
-    function listenRooms() {
-      onSnapshot(collection(db, "rooms"), (snap) => {
-        const list = $("roomsList"); list.innerHTML = "";
-        $("roomCountPill").textContent = String(snap.size);
-        snap.forEach((d) => {
-          const r = d.data();
-          const mems = Array.isArray(r.members) ? r.members : [];
-          const seatsArr = normalizeSeats(r.seats).filter(Boolean);
-          const uniqueUids = new Set([
-            ...mems.map((m) => (typeof m === "string" ? m : m?.uid)).filter(Boolean),
-            ...seatsArr.map((s) => s?.uid).filter(Boolean)
-          ]);
-          const cnt = Math.max(1, uniqueUids.size || mems.length);
-          const card = document.createElement("div"); card.className = "room-card";
-          card.innerHTML = `<div class="thumb">🎉<span class="thumb-badge">${cnt} LIVE</span></div><div><b>${esc(r.title || d.id)}</b><div style="font-size:12px;opacity:0.7;margin-top:4px;">Host: @${esc(r.hostUsername || "host")}</div></div>`;
-          card.onclick = () => openRoom(d.id);
-          list.appendChild(card);
-        });
-      });
-    }
-    $("newRoomBtn").onclick = () => $("createRoomModal").classList.remove("hidden");
-    $("cancelCreateRoomBtn").onclick = () => $("createRoomModal").classList.add("hidden");
-    $("confirmCreateRoomBtn").onclick = async () => {
-      const title = $("newRoomTitle").value.trim() || "Diritizzz Party";
-      const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-4);
-      await setDoc(doc(db, "rooms", id), {
-        title, hostUid: meUser.uid, hostUsername: myProfile.username,
-        members: [{ uid: meUser.uid, username: myProfile.username }],
-        seats: [{ uid: meUser.uid, username: myProfile.username, photoURL: myProfile.photoURL || "", muted: true }, null, null, null],
-        videoUrl: "", isPlaying: true, createdAt: serverTimestamp()
-      });
-      $("createRoomModal").classList.add("hidden");
-      openRoom(id);
-    };
-
-    function renderPlayer(url, isHost, isPlaying) {
-      const area = $("playerArea");
-      const lockBadge = isHost ? `<span class="host-lock-badge">👑 Host Control</span>` : `<span class="host-lock-badge">🔒 Host Only</span>`;
-      const safe = safeUrl(url);
-      if (!safe) { area.innerHTML = `<div style="opacity:0.7;font-size:13px;">Host can load YouTube / Apps from 🔍</div>${lockBadge}`; return; }
-      const yt = safe.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-      if (yt) {
-        area.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${esc(yt[1])}?autoplay=${isPlaying ? 1 : 0}&controls=${isHost ? 1 : 0}" allow="autoplay; encrypted-media" allowfullscreen></iframe>${lockBadge}`;
-      } else {
-        area.innerHTML = `<video src="${esc(safe)}" ${isHost ? "controls" : ""} ${isPlaying ? "autoplay" : ""} playsinline></video>${lockBadge}`;
+      if (!isSafeHttpUrl(url)) {
+        el.videoStage.innerHTML = `<div class="stage-empty">Valid http/https YouTube ya direct video link daalein.</div>`;
+        el.mediaFallbackBar.classList.add("hidden");
+        return;
       }
-    }
+      const ytId = extractYouTubeId(url);
+      el.mediaFallbackBar.classList.remove("hidden");
+      el.openExternalMediaLink.href = url;
 
-    function syncMicButtonVisual() {
-      const onSeat = normalizeSeats(activeRoomData?.seats).some((s) => s?.uid === meUser?.uid);
-      if (!localStream || !onSeat) {
-        $("micBtn").className = "big-mic-btn"; $("micBtn").textContent = "🎙️";
-      } else if (isMuted) {
-        $("micBtn").className = "big-mic-btn muted"; $("micBtn").textContent = "🔇";
-      } else {
-        $("micBtn").className = "big-mic-btn live"; $("micBtn").textContent = "🎤";
+      if (ytId) {
+        el.mediaStatusText.textContent = "Mode: YouTube Embed";
+        el.videoStage.innerHTML = `
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        `;
+        return;
       }
+      el.mediaStatusText.textContent = /\.m3u8(\?|$)/i.test(url) ? "Mode: HLS (.m3u8)" : "Mode: Direct Video Stream";
+      el.videoStage.innerHTML = `<video src="${escapeAttr(url)}" controls autoplay playsinline></video>`;
     }
 
-    async function openRoom(roomId) {
-      activeRoomId = roomId;
-      roomScreen.classList.remove("hidden");
-      $("inviteLinkText").textContent = `${location.origin}${location.pathname}?room=${roomId}`;
-      const ref = doc(db, "rooms", roomId);
-      await updateDoc(ref, { members: arrayUnion({ uid: meUser.uid, username: myProfile.username }) }).catch(() => {});
-      if (unsubRoom) unsubRoom();
-      unsubRoom = onSnapshot(ref, (snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data(); activeRoomData = d;
-        const mems = Array.isArray(d.members) ? d.members : [];
-        const seats = normalizeSeats(d.seats);
-        const uniqueUids = new Set([
-          ...mems.map((m) => (typeof m === "string" ? m : m?.uid)).filter(Boolean),
-          ...seats.filter(Boolean).map((s) => s.uid).filter(Boolean)
-        ]);
-        $("roomMemberCount").textContent = String(Math.max(1, uniqueUids.size || mems.length));
-
-        for (let i = 0; i < SEAT_COUNT; i++) {
-          const s = seats[i];
-          const av = $(`seat${i}Av`), nm = $(`seat${i}Name`);
-          if (s) {
-            av.classList.remove("empty");
-            av.classList.toggle("muted", Boolean(s.muted));
-            av.classList.toggle("occupied-other", s.uid !== meUser.uid);
-            const pUrl = safeUrl(s.photoURL);
-            av.innerHTML = pUrl ? `<img src="${esc(pUrl)}" class="avatar-img" />` : esc((s.username || "U")[0].toUpperCase());
-            nm.textContent = `${s.muted ? "🔇" : "🎙️"} @${s.username || "user"}`;
+    function renderApps() {
+      el.appsBar.innerHTML = "";
+      for (const appItem of STREAMING_APPS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "app-btn";
+        btn.textContent = appItem.name;
+        btn.addEventListener("click", () => {
+          const isAndroid = /Android/i.test(navigator.userAgent);
+          if (isAndroid) {
+            location.href = `intent://#Intent;package=${appItem.pkg};S.browser_fallback_url=${encodeURIComponent(appItem.url)};end`;
           } else {
-            av.classList.remove("muted", "occupied-other");
-            av.classList.add("empty"); av.innerHTML = "+"; nm.textContent = `Seat ${i + 1}`;
+            window.open(appItem.url, "_blank", "noopener,noreferrer");
           }
-        }
-        syncMicButtonVisual();
-        renderPlayer(d.videoUrl || "", d.hostUid === meUser.uid, d.isPlaying !== false);
-      });
-
-      if (unsubMsgs) unsubMsgs();
-      unsubMsgs = onSnapshot(query(collection(db, "rooms", roomId, "messages"), orderBy("clientTime")), (s) => {
-        const list = $("chatList"); list.innerHTML = "";
-        s.forEach((mDoc) => {
-          const m = mDoc.data();
-          if (m.type === "system") { const b = document.createElement("div"); b.className = "joined-banner"; b.textContent = m.text || ""; list.appendChild(b); return; }
-          const row = document.createElement("div"); row.className = "chat-row" + (m.senderUid === meUser.uid ? " me" : "");
-          const media = safeUrl(m.mediaUrl);
-          row.innerHTML = `<div class="chat-av">${esc((m.username || "U")[0].toUpperCase())}</div><div class="bubble"><div style="font-size:11px;color:#ffeaa7;font-weight:700;">@${esc(m.username || "user")}</div>${m.text ? `<div>${esc(m.text)}</div>` : ""}${media ? `<img src="${esc(media)}" class="bubble-media" />` : ""}</div>`;
-          list.appendChild(row);
         });
-        list.scrollTop = list.scrollHeight;
-      });
-    }
-
-    $("leaveRoomBtn").onclick = async () => {
-      await stopVoiceAndLeaveSeat();
-      if (activeRoomId) {
-        await updateDoc(doc(db, "rooms", activeRoomId), { members: arrayRemove({ uid: meUser.uid, username: myProfile.username }) }).catch(() => {});
-      }
-      if (unsubRoom) unsubRoom();
-      if (unsubMsgs) unsubMsgs();
-      activeRoomId = null; roomScreen.classList.add("hidden");
-    };
-
-    $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
-    async function sendChat() {
-      const text = $("msgInput").value.trim(); if (!text || !activeRoomId) return;
-      await addDoc(collection(db, "rooms", activeRoomId, "messages"), { senderUid: meUser.uid, username: myProfile.username, text, clientTime: Date.now() });
-      $("msgInput").value = "";
-    }
-
-    // In-Room Invite Modal
-    const buildInviteUrl = () => `${location.origin}${location.pathname}?room=${activeRoomId}`;
-    const copyInvite = () => {
-      const url = buildInviteUrl();
-      navigator.clipboard?.writeText(url);
-      alert("Invite link copied: " + url);
-    };
-    $("copyInviteLinkBtn").onclick = copyInvite;
-    $("shareRoomBtn").onclick = copyInvite;
-    $("modalCopyLinkBtn").onclick = copyInvite;
-    $("modalNativeShareBtn").onclick = () => {
-      const url = buildInviteUrl();
-      if (navigator.share) navigator.share({ title: "Join Diritizzz Room", url }).catch(() => {});
-      else copyInvite();
-    };
-    $("roomInviteBtn").onclick = () => { renderInviteUsers(); $("inviteModal").classList.remove("hidden"); };
-    $("closeInviteModalBtn").onclick = () => $("inviteModal").classList.add("hidden");
-    $("inviteSearchInput").oninput = renderInviteUsers;
-    function renderInviteUsers() {
-      const q = $("inviteSearchInput").value.trim().toLowerCase().replace(/^@/, "");
-      const box = $("inviteUserList"); box.innerHTML = "";
-      [...userCache.values()].filter(u => u.uid !== meUser?.uid && (!q || String(u.username || "").includes(q))).slice(0, 25).forEach((u) => {
-        const row = document.createElement("div"); row.className = "user-hit";
-        row.innerHTML = `<div><b>@${esc(u.username || "user")}</b></div>`;
-        const btn = document.createElement("button"); btn.className = "btn btn-primary btn-mini"; btn.type = "button"; btn.textContent = "Invite";
-        btn.onclick = async () => {
-          if (!activeRoomId) return;
-          await addDoc(collection(db, "rooms", activeRoomId, "messages"), {
-            type: "system", text: `@${myProfile.username} invited @${u.username || "user"}`, clientTime: Date.now()
-          });
-          btn.textContent = "Invited ✓"; btn.disabled = true;
-        };
-        row.appendChild(btn); box.appendChild(row);
-      });
-    }
-
-    $("regionBtn").onclick = () => alert("Region: India (IN)");
-    $("roomTagBtn").onclick = () => { $("msgInput").value += "@"; $("msgInput").focus(); };
-
-    // Members
-    $("membersBtn").onclick = () => {
-      const box = $("membersList"); box.innerHTML = "";
-      const map = new Map();
-      (activeRoomData?.members || []).forEach((m) => map.set(m.uid, m.username || "user"));
-      normalizeSeats(activeRoomData?.seats).filter(Boolean).forEach((s) => map.set(s.uid, s.username || "user"));
-      map.forEach((uname) => { const d = document.createElement("div"); d.className = "user-hit"; d.innerHTML = `<b>@${esc(uname)}</b>`; box.appendChild(d); });
-      $("membersModal").classList.remove("hidden");
-    };
-    $("closeMembersBtn").onclick = () => $("membersModal").classList.add("hidden");
-
-    // Room Settings
-    $("roomSettingsBtn").onclick = () => {
-      const isHost = activeRoomData?.hostUid === meUser.uid;
-      $("roomRoleText").textContent = isHost ? "Aap Host hain: aap video play/pause aur change kar sakte hain." : "Sirf Host hi video control kar sakta hai.";
-      $("roomSettingsModal").classList.remove("hidden");
-    };
-    $("closeRoomSettingsBtn").onclick = () => $("roomSettingsModal").classList.add("hidden");
-    $("hostPlayPauseBtn").onclick = async () => {
-      if (activeRoomData?.hostUid !== meUser.uid) { alert("Sirf Host hi control kar sakta hai!"); return; }
-      await updateDoc(doc(db, "rooms", activeRoomId), { isPlaying: activeRoomData.isPlaying === false });
-    };
-
-    // Apps Launcher (1. YouTube, 2. Netflix, 3. Prime Video, 4. JioHotstar, 5. Crunchyroll)
-    $("appsLauncherBtn").onclick = () => $("appsModal").classList.remove("hidden");
-    $("closeAppsBtn").onclick = () => $("appsModal").classList.add("hidden");
-    $("playDirectUrlBtn").onclick = async () => {
-      if (activeRoomData?.hostUid !== meUser.uid) { alert("Sirf Host hi video laga sakta hai!"); return; }
-      const url = safeUrl($("ytSearchInput").value.trim()); if (!url) { alert("Valid URL daalein"); return; }
-      await updateDoc(doc(db, "rooms", activeRoomId), { videoUrl: url, isPlaying: true });
-      $("appsModal").classList.add("hidden");
-    };
-    $("ytOpenSearchBtn").onclick = () => {
-      const q = encodeURIComponent($("ytSearchInput").value.trim() || "music");
-      window.open(`https://www.youtube.com/results?search_query=${q}`, "_blank", "noopener,noreferrer");
-    };
-    const APP_URLS = {
-      youtube: "https://www.youtube.com",
-      netflix: "https://www.netflix.com",
-      prime: "https://www.primevideo.com",
-      hotstar: "https://www.hotstar.com/in",
-      crunchyroll: "https://www.crunchyroll.com",
-      soundcloud: "https://soundcloud.com",
-      twitch: "https://www.twitch.tv",
-      drive: "https://drive.google.com",
-      web: "https://www.google.com"
-    };
-    document.querySelectorAll(".app-tile").forEach((t) => {
-      t.onclick = () => window.open(APP_URLS[t.dataset.app] || "https://www.google.com", "_blank", "noopener,noreferrer");
-    });
-
-    // GIFs (400-600) + Emojis (400+)
-    let gifState = { q: "trending", mode: "trending", offset: 0, urls: [] };
-    const GIF_TARGET_MAX = 600;
-    const GIF_BATCH_QUERIES = ["trending", "anime", "cartoon", "animation", "meme", "reaction", "dance", "gaming", "cats", "kawaii", "action", "mood"];
-
-    function appendGifUrls(newUrls) {
-      const grid = $("gifGrid");
-      const seen = new Set(gifState.urls);
-      for (const rawUrl of newUrls) {
-        const url = safeUrl(rawUrl);
-        if (!url || seen.has(url) || gifState.urls.length >= GIF_TARGET_MAX) continue;
-        seen.add(url); gifState.urls.push(url);
-        const img = document.createElement("img");
-        img.src = url; img.loading = "lazy"; img.className = "gif-item";
-        img.onclick = async () => {
-          if (!activeRoomId) return;
-          await addDoc(collection(db, "rooms", activeRoomId, "messages"), { senderUid: meUser.uid, username: myProfile.username, mediaUrl: url, clientTime: Date.now() });
-          $("gifPanel").classList.add("hidden");
-        };
-        grid.appendChild(img);
-      }
-      $("gifCountLabel").textContent = `Loaded: ${gifState.urls.length} / ${GIF_TARGET_MAX} GIFs`;
-    }
-
-    async function fetchGifBatch(q, mode, offset, limitCount = 50) {
-      const endpoint = mode === "trending" && q === "trending"
-        ? `https://api.giphy.com/v1/gifs/trending?api_key=dc6zaTOxFJmzC&limit=${limitCount}&offset=${offset}`
-        : `https://api.giphy.com/v1/gifs/search?api_key=dc6zaTOxFJmzC&limit=${limitCount}&offset=${offset}&q=${encodeURIComponent(q)}`;
-      const res = await fetch(endpoint);
-      const json = await res.json();
-      return (json.data || []).map((g) => g.images?.fixed_height_small?.url || g.images?.downsized_medium?.url).filter(Boolean);
-    }
-
-    async function loadGifs(q = "trending", mode = "trending", reset = true, targetCount = 450) {
-      const grid = $("gifGrid");
-      if (reset) { gifState = { q, mode, offset: 0, urls: [] }; grid.innerHTML = "<div style='font-size:12px;'>Loading GIF library...</div>"; }
-      try {
-        if (reset) grid.innerHTML = "";
-        const fetched = await fetchGifBatch(q, mode, gifState.offset, 50);
-        gifState.offset += 50;
-        appendGifUrls(fetched);
-        if (reset && targetCount > 50) {
-          let round = 0;
-          while (gifState.urls.length < targetCount && round < 18) {
-            const topic = mode === "trending" ? GIF_BATCH_QUERIES[round % GIF_BATCH_QUERIES.length] : `${q} ${GIF_BATCH_QUERIES[round % GIF_BATCH_QUERIES.length]}`;
-            const more = await fetchGifBatch(topic, "search", Math.floor(round / GIF_BATCH_QUERIES.length) * 50, 50).catch(() => []);
-            if (!more.length) break;
-            appendGifUrls(more); round++;
-          }
-        }
-        if (!gifState.urls.length) grid.innerHTML = "<div style='font-size:12px;'>GIF load failed</div>";
-      } catch { if (!gifState.urls.length) grid.innerHTML = "<div style='font-size:12px;'>GIF load failed</div>"; }
-    }
-
-    function buildEmojiLibrary() {
-      const ranges = [[0x1F600, 0x1F64F], [0x1F300, 0x1F54F], [0x1F680, 0x1F6FF], [0x1F900, 0x1F9FF], [0x2600, 0x26FF]];
-      const list = [];
-      for (const [start, end] of ranges) {
-        for (let cp = start; cp <= end && list.length < 480; cp++) {
-          const ch = String.fromCodePoint(cp);
-          if (/\p{Extended_Pictographic}/u.test(ch)) list.push(ch);
-        }
-      }
-      const grid = $("emojiGrid"); grid.innerHTML = "";
-      list.forEach((em) => {
-        const b = document.createElement("button"); b.type = "button"; b.className = "emoji-btn"; b.textContent = em;
-        b.onclick = () => { $("msgInput").value += em; $("msgInput").focus(); };
-        grid.appendChild(b);
-      });
-      $("emojiCountLabel").textContent = `Emojis: ${list.length}`;
-    }
-    buildEmojiLibrary();
-
-    $("panelTabGif").onclick = () => {
-      $("panelTabGif").className = "btn btn-primary btn-mini"; $("panelTabGif").style.flex = "1";
-      $("panelTabEmoji").className = "btn btn-secondary btn-mini"; $("panelTabEmoji").style.flex = "1";
-      $("gifSubPane").classList.remove("hidden"); $("emojiSubPane").classList.add("hidden");
-      if (!gifState.urls.length) loadGifs("trending", "trending", true, 450);
-    };
-    $("panelTabEmoji").onclick = () => {
-      $("panelTabEmoji").className = "btn btn-primary btn-mini"; $("panelTabEmoji").style.flex = "1";
-      $("panelTabGif").className = "btn btn-secondary btn-mini"; $("panelTabGif").style.flex = "1";
-      $("emojiSubPane").classList.remove("hidden"); $("gifSubPane").classList.add("hidden");
-    };
-    $("roomMediaBtn").onclick = () => {
-      $("gifPanel").classList.toggle("hidden");
-      if (!$("gifPanel").classList.contains("hidden") && !gifState.urls.length) loadGifs("trending", "trending", true, 450);
-    };
-    $("closeGifBtn").onclick = () => $("gifPanel").classList.add("hidden");
-    $("gifSearchBtn").onclick = () => loadGifs($("gifSearchInput").value.trim() || "anime", "search", true, 450);
-    $("loadMoreGifsBtn").onclick = () => loadGifs(gifState.q, gifState.mode, false, GIF_TARGET_MAX);
-    document.querySelectorAll(".chip").forEach((c) => {
-      c.onclick = () => { $("gifSearchInput").value = c.dataset.q; loadGifs(c.dataset.q, c.dataset.mode || "search", true, 450); };
-    });
-
-    // WebRTC Voice Chat + Toggleable Seats (click to sit / click again to leave)
-    function attachVoiceListener() {
-      if (unsubVoice || !activeRoomId) return;
-      unsubVoice = onSnapshot(collection(db, "rooms", activeRoomId, "voiceSignals"), async (snap) => {
-        for (const ch of snap.docChanges()) {
-          if (ch.type !== "added") continue;
-          const s = ch.doc.data();
-          if (s.from === meUser.uid || (s.to && s.to !== meUser.uid)) continue;
-          const pc = getPC(s.from);
-          if (s.type === "offer") {
-            await pc.setRemoteDescription(new RTCSessionDescription(s.sdp));
-            const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
-            await addDoc(collection(db, "rooms", activeRoomId, "voiceSignals"), { from: meUser.uid, to: s.from, type: "answer", sdp: ans });
-          } else if (s.type === "answer" && pc.signalingState === "have-local-offer") {
-            await pc.setRemoteDescription(new RTCSessionDescription(s.sdp));
-          } else if (s.type === "ice" && s.candidate) {
-            await pc.addIceCandidate(new RTCIceCandidate(s.candidate)).catch(() => {});
-          }
-        }
-      });
-    }
-
-    async function ensureLocalAudio(muted = false) {
-      if (!localStream) {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        peerConns.forEach((pc) => localStream.getTracks().forEach((t) => pc.addTrack(t, localStream)));
-      }
-      isMuted = muted;
-      localStream.getAudioTracks().forEach((t) => (t.enabled = !isMuted));
-      attachVoiceListener();
-      for (const m of (activeRoomData?.members || [])) {
-        if (m.uid === meUser.uid) continue;
-        const pc = getPC(m.uid);
-        const off = await pc.createOffer(); await pc.setLocalDescription(off);
-        await addDoc(collection(db, "rooms", activeRoomId, "voiceSignals"), { from: meUser.uid, to: m.uid, type: "offer", sdp: off });
+        el.appsBar.appendChild(btn);
       }
     }
 
-    async function stopVoiceAndLeaveSeat() {
-      if (unsubVoice) { unsubVoice(); unsubVoice = null; }
-      peerConns.forEach((pc) => pc.close()); peerConns.clear();
-      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
-      isMuted = false;
-      if (activeRoomId && meUser && activeRoomData) {
-        const seats = normalizeSeats(activeRoomData.seats).map((s) => (s?.uid === meUser.uid ? null : s));
-        await updateDoc(doc(db, "rooms", activeRoomId), { seats }).catch(() => {});
-      }
-      syncMicButtonVisual();
-    }
-
-    function getPC(peerUid) {
-      if (peerConns.has(peerUid)) return peerConns.get(peerUid);
-      const pc = new RTCPeerConnection(ICE_CFG); peerConns.set(peerUid, pc);
-      if (localStream) localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
-      pc.onicecandidate = (e) => {
-        if (e.candidate) addDoc(collection(db, "rooms", activeRoomId, "voiceSignals"), { from: meUser.uid, to: peerUid, type: "ice", candidate: e.candidate.toJSON() });
-      };
-      pc.ontrack = (e) => {
-        let a = $("aud-" + peerUid);
-        if (!a) { a = document.createElement("audio"); a.id = "aud-" + peerUid; a.autoplay = true; a.playsInline = true; $("remoteAudioWrap").appendChild(a); }
-        a.srcObject = e.streams[0];
-      };
-      return pc;
-    }
-
-    // Seat click toggle: sit if empty, stand up if already on that seat
-    document.querySelectorAll(".voice-seat").forEach((el) => {
-      el.onclick = async () => {
-        if (!activeRoomId || !activeRoomData) return;
-        const idx = Number(el.dataset.seat);
-        const seats = normalizeSeats(activeRoomData.seats);
-        const current = seats[idx];
-        if (current?.uid === meUser.uid) {
-          seats[idx] = null;
-          await updateDoc(doc(db, "rooms", activeRoomId), { seats }).catch(() => {});
-          if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
-          syncMicButtonVisual();
-          return;
-        }
-        if (current && current.uid !== meUser.uid) { alert("Ye seat already occupied hai."); return; }
-        for (let i = 0; i < seats.length; i++) if (seats[i]?.uid === meUser.uid) seats[i] = null;
-        await ensureLocalAudio(false);
-        seats[idx] = { uid: meUser.uid, username: myProfile.username, photoURL: myProfile.photoURL || "", muted: false };
-        await updateDoc(doc(db, "rooms", activeRoomId), { seats }).catch(() => {});
-      };
-    });
-
-    // Big bottom mic: sit on first free seat + unmute, or toggle mute, or double/leave via seat click
-    $("micBtn").onclick = async () => {
-      if (!activeRoomId || !activeRoomData) return;
-      const seats = normalizeSeats(activeRoomData.seats);
-      const myIdx = seats.findIndex((s) => s?.uid === meUser.uid);
-      if (myIdx === -1) {
-        const freeIdx = seats.findIndex((s) => !s);
-        if (freeIdx === -1) { alert("Sab seats full hain!"); return; }
-        await ensureLocalAudio(false);
-        seats[freeIdx] = { uid: meUser.uid, username: myProfile.username, photoURL: myProfile.photoURL || "", muted: false };
-        await updateDoc(doc(db, "rooms", activeRoomId), { seats }).catch(() => {});
+    function renderSeats() {
+      const occupied = latestSeats.slice(0, 2);
+      if (!seatsDrawerOpen || occupied.length === 0) {
+        el.seatsBar.classList.add("hidden");
+        el.seatsBar.innerHTML = "";
         return;
       }
-      if (!localStream) await ensureLocalAudio(false);
-      isMuted = !isMuted;
-      localStream.getAudioTracks().forEach((t) => (t.enabled = !isMuted));
-      seats[myIdx] = { ...seats[myIdx], muted: isMuted };
-      await updateDoc(doc(db, "rooms", activeRoomId), { seats }).catch(() => {});
-      syncMicButtonVisual();
-    };
+      el.seatsBar.classList.remove("hidden");
+      const slots = [0, 1].map((idx) => {
+        const s = occupied[idx];
+        if (s) {
+          return `
+            <div class="seat">
+              <div class="avatar">${(s.handle || "u")[0]}</div>
+              <div><strong>Seat ${idx + 1}</strong> · @${escapeHtml(s.handle || "user")}</div>
+            </div>
+          `;
+        }
+        return `<div class="seat empty-seat">Seat ${idx + 1} · Open</div>`;
+      });
+      el.seatsBar.innerHTML = slots.join("");
+    }
 
-    // Posts
-    const openCreatePost = () => $("createPostModal").classList.remove("hidden");
-    $("postBtn").onclick = openCreatePost;
-    $("quickCreatePostBtn").onclick = openCreatePost;
-    $("closeCreatePostBtn").onclick = () => $("createPostModal").classList.add("hidden");
-    $("publishPostBtn").onclick = async () => {
-      const text = $("postTextInput").value.trim(), mediaUrl = safeUrl($("postMediaInput").value.trim());
-      if (!text && !mediaUrl) return;
-      await addDoc(collection(db, "posts"), { authorUid: meUser.uid, username: myProfile.username, text, mediaUrl, privacy: myProfile.postPrivacy || "public", clientTime: Date.now() });
-      $("postTextInput").value = ""; $("postMediaInput").value = ""; $("createPostModal").classList.add("hidden");
-    };
-    function listenPosts() {
-      onSnapshot(query(collection(db, "posts"), orderBy("clientTime", "desc")), (snap) => {
-        const list = $("postsList"); list.innerHTML = "";
+    function renderMembers() {
+      const amHost = currentUser && currentHostUid === currentUser.uid;
+      el.membersList.innerHTML = latestMembers.map((m) => {
+        const isThisHost = m.uid === currentHostUid;
+        const canTransfer = amHost && !isThisHost;
+        return `
+          <div class="member-chip">
+            <span>@${escapeHtml(m.handle || "user")}${isThisHost ? " (Host)" : ""}</span>
+            ${canTransfer ? `<button type="button" class="gold" data-uid="${escapeAttr(m.uid)}" data-handle="${escapeAttr(m.handle || "user")}">Make Host</button>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      el.membersList.querySelectorAll("button[data-uid]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await transferHostAdmin(btn.dataset.uid, btn.dataset.handle);
+        });
+      });
+    }
+
+    async function transferHostAdmin(targetUid, targetHandle) {
+      if (!currentUser || currentHostUid !== currentUser.uid) return;
+      await setDoc(doc(db, "rooms", roomId), {
+        hostUid: targetUid,
+        hostHandle: targetHandle,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      await addDoc(collection(db, "rooms", roomId, "messages"), {
+        type: "system",
+        text: `Host admin transferred to @${targetHandle}`,
+        createdAt: serverTimestamp()
+      });
+    }
+
+    async function resetRoomChat(reasonText) {
+      const now = Date.now();
+      if (chatResetInFlight || now - lastChatResetAt < 2500) return;
+      chatResetInFlight = true;
+      lastChatResetAt = now;
+      try {
+        const snap = await getDocs(collection(db, "rooms", roomId, "messages"));
+        if (!snap.empty) {
+          const batch = writeBatch(db);
+          snap.forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await addDoc(collection(db, "rooms", roomId, "messages"), {
+          type: "system",
+          text: reasonText || "Chat reset because someone left the room.",
+          createdAt: serverTimestamp()
+        });
+      } catch (_) {
+      } finally {
+        chatResetInFlight = false;
+      }
+    }
+
+    async function claimUserHandle(user, rawHandle, allowExistingOwn = false) {
+      const parsed = parseAndValidateHandle(rawHandle);
+      if (!parsed.ok) return { ok: false, error: parsed.error };
+      const handle = parsed.value;
+      const handleRef = doc(db, "handles", handle);
+      const userRef = doc(db, "users", user.uid);
+
+      try {
+        await runTransaction(db, async (tx) => {
+          const hSnap = await tx.get(handleRef);
+          const uSnap = await tx.get(userRef);
+          const prevHandle = uSnap.exists() ? (uSnap.data().handle || uSnap.data().idNo || "") : "";
+          if (hSnap.exists() && hSnap.data().uid !== user.uid) throw new Error("HANDLE_TAKEN");
+          if (!allowExistingOwn && uSnap.exists() && prevHandle && prevHandle !== handle) throw new Error("HANDLE_ALREADY_SET");
+          if (prevHandle && prevHandle !== handle) {
+            const oldRef = doc(db, "handles", prevHandle);
+            const oldSnap = await tx.get(oldRef);
+            if (oldSnap.exists() && oldSnap.data().uid === user.uid) tx.delete(oldRef);
+          }
+          tx.set(handleRef, { uid: user.uid, handle, updatedAt: serverTimestamp() });
+          tx.set(userRef, {
+            uid: user.uid,
+            email: user.email,
+            handle,
+            handleLower: handle,
+            idNo: handle,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        });
+        currentHandle = handle;
+        return { ok: true, handle };
+      } catch (e) {
+        if (e.message === "HANDLE_TAKEN") {
+          return { ok: false, error: "Ye ID No. pehle se kisi aur ne le liya hai. Dusra ID chunein." };
+        }
+        return { ok: false, error: e.message || "ID save nahi ho paya." };
+      }
+    }
+
+    async function ensureUserDoc(user, preferredHandle) {
+      const ref = doc(db, "users", user.uid);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const data = snap.data();
+        currentHandle = (data.handle || data.idNo || "").toLowerCase();
+      }
+      if (!currentHandle && preferredHandle) {
+        const claimed = await claimUserHandle(user, preferredHandle, true);
+        if (!claimed.ok) {
+          el.profileBox.classList.remove("hidden");
+          el.profileStatus.textContent = claimed.error;
+        }
+      }
+      el.handleInput.value = currentHandle || "";
+      const displayId = currentHandle ? `@${currentHandle}` : "(not set)";
+      el.accountMeta.innerHTML = `ID No.: <strong>${escapeHtml(displayId)}</strong><br/>Email: ${escapeHtml(user.email || "")}<br/>Internal UID: ${escapeHtml(user.uid)}`;
+    }
+
+    async function runUserSearch() {
+      const qRaw = (el.searchInput.value || "").trim().toLowerCase().replace(/^@+/, "");
+      el.searchResults.innerHTML = `<div style="font-size:12px;color:var(--muted);">Searching...</div>`;
+      const snap = await getDocs(collection(db, "users"));
+      const matches = [];
+      snap.forEach((d) => {
+        const u = d.data();
+        const handle = String(u.handle || u.idNo || "").toLowerCase();
+        const email = String(u.email || "").toLowerCase();
+        const broadBlob = `${handle} ${email} ${d.id.toLowerCase()}`;
+        if (!qRaw || handle.includes(qRaw) || broadBlob.includes(qRaw)) {
+          matches.push({ uid: d.id, handle: handle || "user", email: u.email || "" });
+        }
+      });
+
+      if (matches.length === 0) {
+        el.searchResults.innerHTML = `<div style="font-size:12px;color:var(--muted);">Koi user nahi mila.</div>`;
+        return;
+      }
+
+      el.searchResults.innerHTML = matches.map((m) => `
+        <div class="search-result">
+          <div>
+            <strong>@${escapeHtml(m.handle)}</strong>
+            <div style="font-size:11px;color:var(--muted);">${escapeHtml(m.email)}</div>
+          </div>
+          <button type="button" class="gold" data-handle="${escapeAttr(m.handle)}">Invite / Mention</button>
+        </div>
+      `).join("");
+
+      el.searchResults.querySelectorAll("button[data-handle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.msgInput.value = `@${btn.dataset.handle} ` + el.msgInput.value;
+          el.msgInput.focus();
+        });
+      });
+    }
+
+    async function claimHostIfEmpty(user) {
+      const roomRef = doc(db, "rooms", roomId);
+      const handleForRoom = currentHandle || user.email?.split("@")[0] || "user";
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(roomRef);
+        const data = snap.exists() ? snap.data() : {};
+        if (!data.hostUid) {
+          tx.set(roomRef, {
+            hostUid: user.uid,
+            hostHandle: handleForRoom,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+      });
+    }
+
+    async function leaveRoomAndResetChat(user, reasonText) {
+      if (!user) return;
+      const wasHost = currentHostUid === user.uid;
+      await deleteDoc(doc(db, "rooms", roomId, "seats", user.uid)).catch(() => {});
+      await deleteDoc(doc(db, "rooms", roomId, "members", user.uid)).catch(() => {});
+
+      const remaining = latestMembers.filter((m) => m.uid !== user.uid);
+      if (wasHost) {
+        const nextHost = remaining[0] || null;
+        await setDoc(doc(db, "rooms", roomId), {
+          hostUid: nextHost ? nextHost.uid : null,
+          hostHandle: nextHost ? nextHost.handle : null,
+          updatedAt: serverTimestamp()
+        }, { merge: true }).catch(() => {});
+      }
+      await resetRoomChat(reasonText);
+    }
+
+    async function startRoomListeners(user) {
+      el.roomTitle.textContent = `Room: ${roomId}`;
+      const roomRef = doc(db, "rooms", roomId);
+      const memberRef = doc(db, "rooms", roomId, "members", user.uid);
+
+      const writePresence = () => setDoc(memberRef, {
+        uid: user.uid,
+        handle: currentHandle || user.email?.split("@")[0] || "user",
+        lastSeen: Date.now()
+      }, { merge: true });
+
+      await writePresence();
+      await claimHostIfEmpty(user);
+      heartbeatInterval = setInterval(writePresence, 15000);
+
+      activeSeconds = 0;
+      el.activeTimePill.textContent = "Active: 00:00";
+      timerInterval = setInterval(() => {
+        activeSeconds += 1;
+        el.activeTimePill.textContent = `Active: ${formatDuration(activeSeconds)}`;
+      }, 1000);
+
+      unsubRoom = onSnapshot(roomRef, (snap) => {
+        const data = snap.exists() ? snap.data() : {};
+        currentHostUid = data.hostUid || null;
+        currentHostHandle = data.hostHandle || null;
+        el.hostBadge.textContent = currentHostHandle ? `Host: @${currentHostHandle}` : "Host: none";
+        if (typeof data.mediaUrl === "string") {
+          el.mediaUrlInput.value = data.mediaUrl;
+          renderVideoStage(data.mediaUrl);
+        }
+        renderMembers();
+      });
+
+      let initializedMembers = false;
+      let prevMemberIds = new Set();
+
+      unsubMembers = onSnapshot(collection(db, "rooms", roomId, "members"), async (snap) => {
+        const now = Date.now();
+        const activeMap = new Map();
+        snap.forEach((d) => {
+          const data = d.data();
+          if (now - (data.lastSeen || 0) <= 40000) activeMap.set(d.id, { uid: d.id, ...data });
+        });
+        latestMembers = Array.from(activeMap.values());
+        el.liveCountPill.textContent = `Live: ${latestMembers.length}`;
+        renderMembers();
+
+        const currentIds = new Set(activeMap.keys());
+        if (initializedMembers) {
+          let someoneLeft = false;
+          for (const id of prevMemberIds) {
+            if (!currentIds.has(id)) { someoneLeft = true; break; }
+          }
+          if (someoneLeft) await resetRoomChat("Chat reset because a member (or host) left the room.");
+        } else {
+          initializedMembers = true;
+        }
+        prevMemberIds = currentIds;
+      });
+
+      unsubSeats = onSnapshot(collection(db, "rooms", roomId, "seats"), (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ uid: d.id, ...d.data() }));
+        list.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        latestSeats = list;
+        const iAmSeated = latestSeats.some((s) => s.uid === user.uid);
+        el.micBtn.style.borderColor = iAmSeated ? "var(--ok)" : "var(--border)";
+        renderSeats();
+      });
+
+      const qMsgs = query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt", "asc"), limit(100));
+      unsubMsgs = onSnapshot(qMsgs, (snap) => {
+        el.chatList.innerHTML = "";
+        snap.forEach((d) => {
+          const m = d.data();
+          const div = document.createElement("div");
+          if (m.type === "system") {
+            div.className = "msg system";
+            appendRichText(div, m.text || "Chat reset.");
+          } else {
+            div.className = `msg ${m.uid === user.uid ? "me" : ""}`;
+            const avatar = document.createElement("div");
+            avatar.className = "avatar";
+            avatar.textContent = (m.handle || "u")[0];
+            const body = document.createElement("div");
+            const meta = document.createElement("div");
+            meta.className = "msg-meta";
+            meta.textContent = `@${m.handle || "user"}`;
+            const textNode = document.createElement("div");
+            appendRichText(textNode, m.text || "");
+            body.appendChild(meta);
+            body.appendChild(textNode);
+            div.appendChild(avatar);
+            div.appendChild(body);
+          }
+          el.chatList.appendChild(div);
+        });
+        el.chatList.scrollTop = el.chatList.scrollHeight;
+      });
+
+      const qPosts = query(collection(db, "rooms", roomId, "posts"), orderBy("createdAt", "desc"), limit(20));
+      unsubPosts = onSnapshot(qPosts, (snap) => {
+        el.postsFeed.innerHTML = "";
         snap.forEach((d) => {
           const p = d.data();
-          const media = safeUrl(p.mediaUrl);
-          const c = document.createElement("div"); c.className = "post-card";
-          c.innerHTML = `<b>@${esc(p.username || "user")}</b><div style="margin-top:4px;font-size:14px;">${esc(p.text || "")}</div>${media ? `<img src="${esc(media)}" class="post-media" />` : ""}`;
-          list.appendChild(c);
+          const card = document.createElement("div");
+          card.className = "post-card";
+          const meta = document.createElement("div");
+          meta.style.cssText = "font-size:12px;color:var(--muted);";
+          meta.textContent = `@${p.handle || "user"}`;
+          const captionDiv = document.createElement("div");
+          appendRichText(captionDiv, p.caption || "");
+          card.appendChild(meta);
+          card.appendChild(captionDiv);
+          if (p.mediaUrl) {
+            if (p.mediaType === "video") {
+              const vid = document.createElement("video");
+              vid.src = p.mediaUrl;
+              vid.controls = true;
+              vid.playsInline = true;
+              card.appendChild(vid);
+            } else {
+              const img = document.createElement("img");
+              img.src = p.mediaUrl;
+              img.alt = "post media";
+              card.appendChild(img);
+            }
+          }
+          el.postsFeed.appendChild(card);
         });
       });
+    }
+
+    function cleanupRoomListeners() {
+      clearInterval(heartbeatInterval);
+      clearInterval(timerInterval);
+      if (unsubRoom) unsubRoom();
+      if (unsubMembers) unsubMembers();
+      if (unsubSeats) unsubSeats();
+      if (unsubMsgs) unsubMsgs();
+      if (unsubPosts) unsubPosts();
+    }
+
+    el.loginBtn.addEventListener("click", async () => {
+      el.authError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, el.authEmail.value.trim(), el.authPassword.value);
+      } catch (err) {
+        el.authError.textContent = err.message;
+      }
+    });
+
+    el.signupBtn.addEventListener("click", async () => {
+      el.authError.textContent = "";
+      const parsed = parseAndValidateHandle(el.authHandle.value);
+      if (!parsed.ok) { el.authError.textContent = parsed.error; return; }
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, el.authEmail.value.trim(), el.authPassword.value);
+        const claimed = await claimUserHandle(cred.user, parsed.value, true);
+        if (!claimed.ok) el.authError.textContent = claimed.error;
+      } catch (err) {
+        el.authError.textContent = err.message;
+      }
+    });
+
+    el.logoutBtn.addEventListener("click", async () => {
+      if (currentUser) await leaveRoomAndResetChat(currentUser, `Chat reset: @${currentHandle || "user"} left the room.`);
+      cleanupRoomListeners();
+      await signOut(auth);
+    });
+
+    el.searchToggleBtn.addEventListener("click", () => { el.searchBox.classList.toggle("hidden"); runUserSearch(); });
+    el.closeSearchBtn.addEventListener("click", () => el.searchBox.classList.add("hidden"));
+    el.searchBtn.addEventListener("click", runUserSearch);
+    el.searchInput.addEventListener("input", runUserSearch);
+
+    el.postToggleBtn.addEventListener("click", () => el.postBox.classList.toggle("hidden"));
+    el.closePostBtn.addEventListener("click", () => el.postBox.classList.add("hidden"));
+    el.membersToggleBtn.addEventListener("click", () => el.membersBox.classList.toggle("hidden"));
+    el.closeMembersBtn.addEventListener("click", () => el.membersBox.classList.add("hidden"));
+    el.profileBtn.addEventListener("click", () => el.profileBox.classList.toggle("hidden"));
+    el.closeProfileBtn.addEventListener("click", () => el.profileBox.classList.add("hidden"));
+    el.emojiToggleBtn.addEventListener("click", () => el.emojiDrawer.classList.toggle("hidden"));
+
+    el.postVideoFile.addEventListener("change", () => {
+      selectedPostFile = el.postVideoFile.files?.[0] || null;
+      el.postPreviewMeta.textContent = selectedPostFile
+        ? `Selected: ${selectedPostFile.name} (${(selectedPostFile.size / (1024 * 1024)).toFixed(1)} MB)`
+        : "";
+    });
+
+    el.publishPostBtn.addEventListener("click", async () => {
+      if (!currentUser) return;
+      el.postStatus.textContent = "Uploading...";
+      let mediaUrl = (el.postVideoUrl.value || "").trim();
+      let mediaType = mediaUrl ? "video" : "none";
+
+      if (selectedPostFile) {
+        const safeName = selectedPostFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const fileRef = storageRef(storage, `posts/${roomId}/${currentUser.uid}/${Date.now()}_${safeName}`);
+        await uploadBytes(fileRef, selectedPostFile);
+        mediaUrl = await getDownloadURL(fileRef);
+        mediaType = selectedPostFile.type.startsWith("image/") ? "image" : "video";
+      }
+
+      const caption = applyEmojiCodes(el.postCaption.value.trim());
+      if (!caption && !mediaUrl) {
+        el.postStatus.textContent = "Caption ya video/photo chunein.";
+        return;
+      }
+
+      await addDoc(collection(db, "rooms", roomId, "posts"), {
+        uid: currentUser.uid,
+        handle: currentHandle || currentUser.email?.split("@")[0] || "user",
+        caption,
+        mediaUrl,
+        mediaType,
+        createdAt: serverTimestamp()
+      });
+
+      el.postCaption.value = "";
+      el.postVideoUrl.value = "";
+      el.postVideoFile.value = "";
+      selectedPostFile = null;
+      el.postPreviewMeta.textContent = "";
+      el.postStatus.textContent = "Post publish ho gaya.";
+    });
+
+    el.saveHandleBtn.addEventListener("click", async () => {
+      if (!currentUser) return;
+      el.profileStatus.textContent = "";
+      const claimed = await claimUserHandle(currentUser, el.handleInput.value, true);
+      if (!claimed.ok) {
+        el.profileStatus.className = "error";
+        el.profileStatus.textContent = claimed.error;
+        return;
+      }
+      el.profileStatus.className = "status-ok";
+      el.profileStatus.textContent = `ID No. @${claimed.handle} save ho gaya.`;
+      await setDoc(doc(db, "rooms", roomId, "members", currentUser.uid), { handle: currentHandle }, { merge: true });
+      if (currentHostUid === currentUser.uid) {
+        await setDoc(doc(db, "rooms", roomId), { hostHandle: currentHandle }, { merge: true });
+      }
+      el.accountMeta.innerHTML = `ID No.: <strong>@${escapeHtml(currentHandle)}</strong><br/>Email: ${escapeHtml(currentUser.email || "")}<br/>Internal UID: ${escapeHtml(currentUser.uid)}`;
+    });
+
+    el.playMediaBtn.addEventListener("click", async () => {
+      const url = el.mediaUrlInput.value.trim();
+      renderVideoStage(url);
+      if (currentUser && isSafeHttpUrl(url)) {
+        await setDoc(doc(db, "rooms", roomId), { mediaUrl: url, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+      }
+    });
+
+    el.clearMediaBtn.addEventListener("click", async () => {
+      el.mediaUrlInput.value = "";
+      renderVideoStage("");
+      if (currentUser) {
+        await setDoc(doc(db, "rooms", roomId), { mediaUrl: "", updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+      }
+    });
+
+    el.micBtn.addEventListener("click", async () => {
+      if (!currentUser) return;
+      const seatRef = doc(db, "rooms", roomId, "seats", currentUser.uid);
+      const existingIndex = latestSeats.findIndex((s) => s.uid === currentUser.uid);
+      if (existingIndex !== -1) {
+        await deleteDoc(seatRef);
+        seatsDrawerOpen = latestSeats.length - 1 > 0;
+      } else {
+        if (latestSeats.length >= 2) { seatsDrawerOpen = true; renderSeats(); return; }
+        await setDoc(seatRef, {
+          uid: currentUser.uid,
+          handle: currentHandle || currentUser.email?.split("@")[0] || "user",
+          joinedAt: Date.now()
+        });
+        seatsDrawerOpen = true;
+      }
+      renderSeats();
+    });
+
+    el.chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = applyEmojiCodes(el.msgInput.value.trim());
+      if (!text || !currentUser) return;
+      el.msgInput.value = "";
+      await addDoc(collection(db, "rooms", roomId, "messages"), {
+        uid: currentUser.uid,
+        handle: currentHandle || currentUser.email?.split("@")[0] || "user",
+        text,
+        createdAt: serverTimestamp()
+      });
+    });
+
+    el.shareBtn.addEventListener("click", async () => {
+      const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}`;
+      await navigator.clipboard?.writeText(shareUrl).catch(() => {});
+      el.shareBtn.textContent = "Copied";
+      setTimeout(() => { el.shareBtn.textContent = "Share"; }, 1200);
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (!currentUser) return;
+      deleteDoc(doc(db, "rooms", roomId, "seats", currentUser.uid)).catch(() => {});
+      deleteDoc(doc(db, "rooms", roomId, "members", currentUser.uid)).catch(() => {});
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      cleanupRoomListeners();
+      currentUser = user;
+      currentHandle = "";
+      if (!user) {
+        el.appScreen.classList.add("hidden");
+        el.authScreen.classList.remove("hidden");
+        return;
+      }
+      el.authScreen.classList.add("hidden");
+      el.appScreen.classList.remove("hidden");
+      renderEmojiDrawer();
+      await ensureUserDoc(user, el.authHandle.value);
+      renderApps();
+      await startRoomListeners(user);
+    });
+
+
+    document.getElementById("quickSeatBtn")?.addEventListener("click", () => {
+      seatsDrawerOpen = !seatsDrawerOpen;
+      renderSeats();
+    });
+    document.getElementById("quickClearChatBtn")?.addEventListener("click", () => {
+      el.chatList.innerHTML = "";
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
   </script>
 </body>
