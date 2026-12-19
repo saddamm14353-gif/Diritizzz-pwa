@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0b12" />
-  <title>Diritizzz — Party & Social PWA</title>
+  <title>Diritizzz — Party & Social PWA (v18)</title>
   <style>
     :root {
       --bg: #0b0b12;
@@ -401,10 +401,78 @@
       border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,0.35);
     }
     .picker-circle.picked { background: #2563eb; }
+  
+    .auth-gate {
+      position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column;
+      justify-content: center; padding: 20px; max-width: 480px; margin: 0 auto;
+      background: radial-gradient(circle at top, rgba(108,92,231,0.35), rgba(11,11,18,0.98) 70%);
+      backdrop-filter: blur(18px);
+    }
+    .auth-gate.hidden { display: none; }
+    .auth-card {
+      background: rgba(20, 20, 33, 0.92); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
+    .auth-tabs button {
+      padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .auth-tabs button.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .req-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; background: #fff; border-bottom: 1px solid #e5e7eb; font-size: 13px;
+    }
+    .dm-call-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12px;
+    }
+
   </style>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 </head>
 <body>
   <div class="wallpaper-layer" id="wallpaperLayer"></div>
+  <!-- Real Email + Phone Auth Gate (No Dummy Accounts) -->
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div style="text-align:center;">
+        <div style="font-size:22px;font-weight:900;">Diritizzz Social</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">रियल Email या Phone OTP से अपना अकाउंट खोलें</div>
+      </div>
+      <div class="auth-tabs">
+        <button class="active" id="authTabEmailBtn">Email Sign In / Sign Up</button>
+        <button id="authTabPhoneBtn">Phone OTP</button>
+      </div>
+
+      <div id="authEmailPanel" style="display:flex;flex-direction:column;gap:8px;">
+        <input class="link-input" id="authNameInput" placeholder="Full Name (e.g. Hrithik Sharma)" />
+        <input class="link-input" id="authHandleInput" placeholder="@username (e.g. @hrithik)" />
+        <input class="link-input" id="authEmailInput" type="email" placeholder="Real Email (e.g. name@gmail.com)" />
+        <input class="link-input" id="authPassInput" type="password" placeholder="Password (min 6 chars)" />
+        <div style="display:flex;gap:8px;">
+          <button class="btn" style="flex:1;" id="authEmailLoginBtn">Sign In</button>
+          <button class="btn secondary" style="flex:1;" id="authEmailSignupBtn">Create Account</button>
+        </div>
+      </div>
+
+      <div id="authPhonePanel" style="display:none;flex-direction:column;gap:8px;">
+        <input class="link-input" id="authPhoneInput" type="tel" placeholder="+91 98765 43210" />
+        <div id="recaptcha-container"></div>
+        <button class="btn" id="authSendOtpBtn">Send OTP</button>
+        <div style="display:flex;gap:8px;">
+          <input class="link-input" id="authOtpInput" placeholder="6-digit OTP" />
+          <button class="btn" id="authVerifyOtpBtn">Verify & Enter</button>
+        </div>
+      </div>
+
+      <div id="authStatusMsg" style="font-size:12px;color:#ffd166;min-height:18px;text-align:center;"></div>
+    </div>
+  </div>
+
 
   <div class="app">
     <header class="topbar">
@@ -423,7 +491,8 @@
     </header>
 
     <div class="search-wrap">
-      <input class="search-input" id="globalSearchInput" placeholder="Search @username, rooms or posts..." />
+      <input class="search-input" id="globalSearchInput" placeholder="Search @username, ID, rooms or posts..." />
+      <div id="userSearchResults" style="display:none;margin-top:8px;background:rgba(20,20,33,0.92);border:1px solid var(--border);border-radius:14px;padding:8px;max-height:220px;overflow-y:auto;"></div>
     </div>
 
     <div class="seg-tabs">
@@ -477,7 +546,10 @@
     <div id="seatsPanel" style="display:none;padding:8px 12px;background:rgba(16,16,26,0.92);border-bottom:1px solid var(--border);flex-shrink:0;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
         <span style="font-size:12px;font-weight:700;"><span id="stageRoomTitle">Personal Room</span> <span id="stageHostTag" class="host-badge" style="margin-left:4px;">Host</span></span>
-        <button class="btn secondary" id="toggleRoomMapBtn" style="padding:4px 8px;font-size:11px;">🗺️ Map</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn secondary" id="toggleHideSeatsBtn" style="padding:4px 8px;font-size:11px;">🙈 Hide Seat</button>
+          <button class="btn secondary" id="toggleRoomMapBtn" style="padding:4px 8px;font-size:11px;">🗺️ Map</button>
+        </div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <input class="link-input" id="voiceRoomCodeInput" placeholder="Voice code (e.g. room-123)" style="max-width:165px;padding:6px 9px;font-size:11px;" />
@@ -696,12 +768,13 @@
     <div class="dm-header">
       <button class="btn secondary" id="closeInboxBtn">← Back</button>
       <strong>Inbox / Messages</strong>
-      <span></span>
+      <button class="btn danger" id="signOutBtn" style="padding:5px 9px;font-size:11px;">Logout</button>
     </div>
     <div style="padding:10px 14px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;gap:6px;">
       <input id="addFriendHandleInput" placeholder="Add friend by @username" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #d1d5db;outline:none;font-size:13px;" />
       <button class="btn" id="addFriendBtn">+ Add</button>
     </div>
+        <div id="friendRequestsBox" style="display:none;background:#fffbeb;border-bottom:1px solid #fde68a;"></div>
     <div id="inboxList" style="flex:1;overflow-y:auto;"></div>
   </div>
 
@@ -719,6 +792,13 @@
         <button class="btn secondary" id="simPeerMicBtn" title="Simulate peer mic">Peer</button>
         <button class="dm-mic-btn" id="dmMicBtn" title="Voice Mic">🎙️</button>
       </div>
+    </div>
+        <div class="dm-call-bar">
+      <div style="display:flex;gap:6px;">
+        <button class="btn" id="dmCallBtn" style="padding:5px 10px;font-size:11px;">📞 Call</button>
+        <button class="btn secondary" id="dmInviteRoomBtn" style="padding:5px 10px;font-size:11px;">🎟️ Invite to Room</button>
+      </div>
+      <span id="dmCallStateText" style="color:#475569;font-weight:600;">Ready</span>
     </div>
     <div class="dm-status-banner" id="dmVoiceBanner">Both mics OFF — No audio</div>
     <div class="chat-list" id="dmChatList"></div>
@@ -794,14 +874,27 @@
       wallpaper: PRESET_THUMBS[0],
       wallOpacity: 28,
       rooms: [
-        { id: "personal-room", title: "My Personal Room", isHost: true, count: "", thumb: PRESET_THUMBS[0] },
-        { id: "r1", title: "Late Night Chill", isHost: false, count: "14", thumb: PRESET_THUMBS[1] },
-        { id: "r2", title: "Indie & Lo-Fi", isHost: false, count: "", thumb: "" },
-        { id: "r3", title: "Cinema Lounge", isHost: false, count: "8", thumb: PRESET_THUMBS[2] }
+        { id: "personal-room", title: "My Personal Room", isHost: true, count: "", thumb: PRESET_THUMBS[0], mode: "youtube" },
+        { id: "room_youtube", title: "YouTube Party Room", isHost: false, count: "YT", thumb: PRESET_THUMBS[3], mode: "youtube" },
+        { id: "room_netflix", title: "Netflix Chat Room", isHost: false, count: "N", thumb: PRESET_THUMBS[2], mode: "netflix" },
+        { id: "room_hotstar", title: "Jio Hotstar Chat Room", isHost: false, count: "HS", thumb: PRESET_THUMBS[1], mode: "hotstar" },
+        { id: "room_chrome", title: "Chrome Links Room", isHost: false, count: "WEB", thumb: PRESET_THUMBS[4], mode: "chrome" }
       ],
       roomMessages: {
         "personal-room": [
           { author: "Hrithik Sharma", text: "Welcome to my room!" }
+        ],
+        "room_youtube": [
+          { author: "System", text: "YouTube Party Room — ऊपर YT से सर्च करें या लिंक पेस्ट करके साथ देखें।" }
+        ],
+        "room_netflix": [
+          { author: "System", text: "Netflix Chat Room — बाहर Netflix ऐप/टैब में शो चलाएं और यहाँ लाइव चैट करें।" }
+        ],
+        "room_hotstar": [
+          { author: "System", text: "Jio Hotstar Chat Room — बाहर Jio Hotstar चलाएं और यहाँ वॉइस/चैट करें।" }
+        ],
+        "room_chrome": [
+          { author: "System", text: "Chrome Links Room — यहाँ वेब/वीडियो लिंक शेयर करें और डिस्कस करें।" }
         ]
       },
       apps: [
@@ -825,6 +918,7 @@
       activeDmId: null,
       myDmMicOn: false,
       seatOpen: false,
+      seatHidden: false,
       currentLink: "",
       isPlaying: false,
       lastPausedBy: "",
@@ -874,6 +968,7 @@
       document.getElementById("profileHandleInput").value = state.user.handle || "";
       document.getElementById("profileBioInput").value = state.user.bio || "";
       renderProfileGallery();
+      publishUserDirectory();
     }
 
     function renderProfileGallery() {
@@ -922,9 +1017,15 @@
 
     function openRoom(roomId) {
       state.activeRoomId = roomId;
+      voiceEngine.roomCode = roomId;
       const room = state.rooms.find(r => r.id === roomId) || state.rooms[0];
       document.getElementById("stageRoomTitle").textContent = room.title;
       document.getElementById("stageHostTag").style.display = room.isHost ? "inline-block" : "none";
+      const voiceInput = document.getElementById("voiceRoomCodeInput");
+      if (voiceInput) voiceInput.value = roomId;
+      fbSync.lastSeatsJson = "";
+      fbSync.lastPlaybackJson = "";
+      fbSync.lastChatSig = "";
       renderLiveViewers();
       const ch = getSeatChannel(roomId);
       if (ch) ch.postMessage({ type: "request_seats" });
@@ -932,7 +1033,26 @@
       document.getElementById("roomStage").classList.add("open");
       const _cp = document.getElementById("cornerActivePill"); if (_cp) { _cp.classList.remove("show"); _cp.style.display = "none"; }
       startPresenceHeartbeat();
-      renderPlayer(state.currentLink);
+
+      const ytPanel = document.getElementById("ytSearchPanel");
+      if (room.mode === "youtube" || roomId === "room_youtube") {
+        if (ytPanel) ytPanel.classList.add("open");
+        renderPlayer(state.currentLink);
+      } else if (room.mode === "netflix" || room.mode === "hotstar") {
+        if (ytPanel) ytPanel.classList.remove("open");
+        const appName = room.mode === "netflix" ? "Netflix" : "Jio Hotstar";
+        const appUrl = room.mode === "netflix" ? "https://www.netflix.com" : "https://www.hotstar.com";
+        document.getElementById("playerBox").innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;text-align:center;color:#e5e7eb;font-size:12px;">
+          <div><b>${appName} Dedicated Chat Room</b></div>
+          <div style="color:#b4b4c8;font-size:11px;">DRM/Embed restriction की वजह से ${appName} अंदर embed नहीं होता। बाहर ${appName} चलाएं और यहाँ लाइव चैट/वॉइस करें।</div>
+          <button class="btn" onclick="window.open('${appUrl}','_blank','noopener,noreferrer')">Open ${appName}</button>
+        </div>`;
+      } else if (room.mode === "chrome") {
+        if (ytPanel) ytPanel.classList.remove("open");
+        renderPlayer(state.currentLink);
+      } else {
+        renderPlayer(state.currentLink);
+      }
       updateRoomSyncUI();
       renderRoomChat();
     }
@@ -1176,44 +1296,63 @@
       const grid = document.getElementById("roomYtResults");
       if (!q) return;
       const key = (localStorage.getItem(YT_KEY_STORAGE) || "").trim();
-      if (!key) {
-        status.textContent = "पहले API Key बटन से AIza... key सेव करें।";
+      status.textContent = "Searching YouTube...";
+      grid.innerHTML = "";
+
+      const directId = extractYouTubeId(q);
+      if (directId) {
+        status.textContent = "Direct YouTube video मिला — चल रहा है।";
+        playYouTubeIdInRoom(directId);
         return;
       }
-      status.textContent = "Searching...";
-      grid.innerHTML = "";
-      try {
-        const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!res.ok || data.error) {
-          status.textContent = "API Error: " + (data.error?.message || res.status);
-          return;
+
+      if (key) {
+        try {
+          const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (res.ok && !data.error && Array.isArray(data.items) && data.items.length) {
+            const items = data.items;
+            status.textContent = `${items.length} results — Play Here दबाएं:`;
+            grid.innerHTML = items.map(item => {
+              const vid = item.id?.videoId || "";
+              const title = item.snippet?.title || "Video";
+              const channel = item.snippet?.channelTitle || "";
+              const thumb = item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || "";
+              return `
+                <div class="yt-result-card">
+                  <img src="${escapeHtml(thumb)}" alt="${escapeHtml(title)}" />
+                  <div class="yt-result-body">
+                    <div class="yt-result-title">${escapeHtml(title)}</div>
+                    <div class="yt-result-sub">${escapeHtml(channel)}</div>
+                    <button class="btn" style="padding:4px 6px;font-size:10px;margin-top:auto;" onclick="playYouTubeIdInRoom('${escapeHtml(vid)}')">Play Here</button>
+                  </div>
+                </div>`;
+            }).join("");
+            return;
+          }
+          if (data.error) {
+            status.textContent = "API Error (" + (data.error.message || res.status) + ") — Fallback YouTube Search Player खोल रहा हूँ।";
+          }
+        } catch (e) {
+          status.textContent = "Network/API issue — Fallback YouTube Search Player खोल रहा हूँ।";
         }
-        const items = data.items || [];
-        if (!items.length) {
-          status.textContent = "कोई रिजल्ट नहीं मिला।";
-          return;
-        }
-        status.textContent = `${items.length} results — Play Here दबाएं:`;
-        grid.innerHTML = items.map(item => {
-          const vid = item.id?.videoId || "";
-          const title = item.snippet?.title || "Video";
-          const channel = item.snippet?.channelTitle || "";
-          const thumb = item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || "";
-          return `
-            <div class="yt-result-card">
-              <img src="${escapeHtml(thumb)}" alt="${escapeHtml(title)}" />
-              <div class="yt-result-body">
-                <div class="yt-result-title">${escapeHtml(title)}</div>
-                <div class="yt-result-sub">${escapeHtml(channel)}</div>
-                <button class="btn" style="padding:4px 6px;font-size:10px;margin-top:auto;" onclick="playYouTubeIdInRoom('${escapeHtml(vid)}')">Play Here</button>
-              </div>
-            </div>`;
-        }).join("");
-      } catch (e) {
-        status.textContent = "Error: " + e.message;
+      } else {
+        status.textContent = "API Key नहीं है — In-Room YouTube Search Player चल रहा है (API Key से thumbnails भी दिखेंगे)।";
       }
+
+      // Fallback: In-room YouTube embedded search playlist player
+      const box = document.getElementById("playerBox");
+      if (box) {
+        box.innerHTML = `<iframe id="roomYtIframe" src="https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(q)}&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      }
+      grid.innerHTML = `
+        <div class="yt-result-card" style="grid-column:1/-1;">
+          <div class="yt-result-body">
+            <div class="yt-result-title">In-Room YouTube Search: ${escapeHtml(q)}</div>
+            <div class="yt-result-sub">वीडियो ऊपर प्लेयर में ही चल रहा है। किसी खास वीडियो का लिंक यहाँ पेस्ट करके Play Here भी दबा सकते हैं।</div>
+          </div>
+        </div>`;
     }
     function playYouTubeIdInRoom(vid) {
       if (!vid) return;
@@ -1375,10 +1514,31 @@
       return `<span>${escapeHtml(initials)}</span>`;
     }
 
+    function setSeatHiddenState(hidden, syncRemote = true) {
+      state.seatHidden = Boolean(hidden);
+      saveState();
+      renderSeatsUI();
+      if (syncRemote && fbSync.enabled) {
+        fbPut("seatHidden", state.seatHidden);
+      }
+    }
+
     function renderSeatsUI() {
       const row = document.getElementById("seatsRow");
       const btn = document.getElementById("roomMicToggleBtn");
+      const hideBtn = document.getElementById("toggleHideSeatsBtn");
+      if (hideBtn) {
+        hideBtn.textContent = state.seatHidden ? "👁️ Show Seat" : "🙈 Hide Seat";
+      }
       if (!row) return;
+      if (state.seatHidden) {
+        row.innerHTML = `<button onclick="setSeatHiddenState(false, true)" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,0.12);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">🙈 Seat Hidden (Show)</button>`;
+        if (btn) {
+          btn.classList.remove("on");
+          btn.textContent = "🎙️ Climb Mic";
+        }
+        return;
+      }
       const myIdx = mySeatIndex();
       state.seatOpen = myIdx !== -1;
 
@@ -1754,10 +1914,109 @@
       reader.readAsDataURL(file);
     };
 
-    // Global @username / room / post search
+    function handleKeyFromHandle(handle) {
+      return String(handle || "").trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+    }
+
+    async function publishUserDirectory() {
+      if (!fbSync.enabled || !fbSync.dbUrl) return;
+      const idNum = ensureUserId();
+      const handle = (state.user.handle || "@user").trim();
+      const key = handleKeyFromHandle(handle) || ("u_" + idNum);
+      const record = {
+        name: state.user.name || "User",
+        handle: handle.startsWith("@") ? handle : "@" + handle,
+        idNum,
+        bio: state.user.bio || "",
+        dp: state.user.dp && state.user.dp.length < 40000 ? state.user.dp : "",
+        activeRoomId: state.activeRoomId || "personal-room",
+        lastSeen: Date.now()
+      };
+      try {
+        await fetch(`${fbSync.dbUrl}/users/${encodeURIComponent(key)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record)
+        });
+      } catch {}
+    }
+
+    function addFriendFromSearch(handle, name, idNum) {
+      const cleanHandle = handle.startsWith("@") ? handle : "@" + handle;
+      const id = handleKeyFromHandle(cleanHandle) || String(idNum || Date.now());
+      if (!state.friends.some(f => f.id === id)) {
+        state.friends.unshift({
+          id,
+          name: name || cleanHandle.slice(1),
+          handle: cleanHandle,
+          sub: idNum ? `ID: ${idNum}` : "Online",
+          last: "",
+          time: "Now",
+          peerMicOn: false
+        });
+        saveState();
+      }
+      renderInbox();
+      document.getElementById("inboxScreen").classList.add("open");
+    }
+
+    function joinRoomFromSearch(roomId) {
+      document.getElementById("userSearchResults").style.display = "none";
+      openRoom(roomId || "personal-room");
+    }
+
+    let userSearchTimer = null;
+    async function searchGlobalUsers(query) {
+      const box = document.getElementById("userSearchResults");
+      const q = (query || "").trim().toLowerCase().replace(/^@/, "");
+      if (!q || !fbSync.enabled || !fbSync.dbUrl) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      try {
+        const res = await fetch(`${fbSync.dbUrl}/users.json`, { cache: "no-store" });
+        if (!res.ok) return;
+        const usersObj = await res.json();
+        if (!usersObj || typeof usersObj !== "object") {
+          box.style.display = "none";
+          return;
+        }
+        const matches = Object.values(usersObj).filter(u => {
+          if (!u) return false;
+          const h = String(u.handle || "").toLowerCase().replace(/^@/, "");
+          const n = String(u.name || "").toLowerCase();
+          const id = String(u.idNum || "").toLowerCase();
+          return h.includes(q) || n.includes(q) || id.includes(q);
+        });
+        if (!matches.length) {
+          box.style.display = "block";
+          box.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px;">कोई ID नहीं मिली: <b>@${escapeHtml(q)}</b></div>`;
+          return;
+        }
+        box.style.display = "block";
+        box.innerHTML = `<div style="font-size:11px;color:#a29bfe;font-weight:700;margin-bottom:6px;">Found Users (Other Phones)</div>` + matches.map(u => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,0.06);margin-bottom:6px;">
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:700;">${escapeHtml(u.name || "User")} <span style="font-size:11px;color:#55efc4;">${escapeHtml(u.handle || "")}</span></div>
+              <div style="font-size:11px;color:var(--muted);">ID: ${escapeHtml(u.idNum || "-")}</div>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="btn secondary" style="padding:4px 8px;font-size:11px;" onclick="addFriendFromSearch('${escapeHtml(u.handle || "")}','${escapeHtml(u.name || "")}','${escapeHtml(u.idNum || "")}')">+ Add</button>
+              <button class="btn" style="padding:4px 8px;font-size:11px;" onclick="joinRoomFromSearch('${escapeHtml(u.activeRoomId || "personal-room")}')">Join</button>
+            </div>
+          </div>
+        `).join("");
+      } catch {}
+    }
+
+    // Global @username / ID / room / post search + Firebase Users Directory
     document.getElementById("globalSearchInput").oninput = (e) => {
-      renderRooms(e.target.value);
-      renderPosts(e.target.value);
+      const val = e.target.value;
+      renderRooms(val);
+      renderPosts(val);
+      if (userSearchTimer) clearTimeout(userSearchTimer);
+      userSearchTimer = setTimeout(() => searchGlobalUsers(val), 250);
     };
 
     // Other Wiring
@@ -1880,6 +2139,9 @@
     document.getElementById("toggleSeatsBtn").onclick = () => {
       const panel = document.getElementById("seatsPanel");
       panel.style.display = panel.style.display === "none" ? "block" : "none";
+    };
+    document.getElementById("toggleHideSeatsBtn").onclick = () => {
+      setSeatHiddenState(!state.seatHidden, true);
     };
     document.getElementById("roomMicPillBtn").onclick = () => {
       document.getElementById("roomMicToggleBtn").click();
@@ -2198,6 +2460,12 @@
       if (fbSync.pollTimer) clearInterval(fbSync.pollTimer);
       fbSync.pollTimer = setInterval(async () => {
         if (!fbSync.enabled) return;
+        const remoteSeatHidden = await fbGet("seatHidden");
+        if (typeof remoteSeatHidden === "boolean" && remoteSeatHidden !== Boolean(state.seatHidden)) {
+          state.seatHidden = remoteSeatHidden;
+          saveState();
+          renderSeatsUI();
+        }
         const remoteSeats = await fbGet("seats");
         if (Array.isArray(remoteSeats)) {
           const normalized = [remoteSeats[0] || null, remoteSeats[1] || null, remoteSeats[2] || null];
@@ -2435,12 +2703,939 @@
     document.getElementById("roomVoiceJoinBtn").onclick = () => joinRoomVoice(true);
     document.getElementById("roomVoiceLeaveBtn").onclick = () => leaveRoomVoice();
 
+    
+    // === Real Firebase Auth (Email + Phone OTP) & Mutual Friend Requests ===
+    let fbApp = null, fbAuth = null, fbDb = null, phoneConfirmResult = null;
+    const authState = { uid: "", email: "", phone: "", handleKey: "" };
+
+    function initFirebaseSdk() {
+      if (!window.firebase || fbApp) return;
+      try {
+        fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.database();
+
+        fbAuth.onAuthStateChanged(async (user) => {
+          const gate = document.getElementById("authGate");
+          if (!user) {
+            authState.uid = "";
+            authState.email = "";
+            authState.phone = "";
+            if (gate) gate.classList.remove("hidden");
+            return;
+          }
+          authState.uid = user.uid;
+          authState.email = user.email || "";
+          authState.phone = user.phoneNumber || "";
+          if (user.email) state.user.email = user.email;
+          if (user.phoneNumber) state.user.phone = user.phoneNumber;
+          if (user.displayName && state.user.name === "Hrithik Sharma") state.user.name = user.displayName;
+          ensureUserId();
+          authState.handleKey = handleKeyFromHandle(state.user.handle) || user.uid;
+          saveState();
+          applyUserUI();
+          if (gate) gate.classList.add("hidden");
+          await syncAccountProfileToDb();
+          startSocialListeners();
+        });
+      } catch (e) {
+        console.warn("Firebase SDK init:", e);
+      }
+    }
+
+    function setAuthMsg(msg) {
+      const el = document.getElementById("authStatusMsg");
+      if (el) el.textContent = msg || "";
+    }
+
+    async function syncAccountProfileToDb() {
+      if (!fbDb || !authState.uid) return;
+      const key = handleKeyFromHandle(state.user.handle) || authState.uid;
+      authState.handleKey = key;
+      const profile = {
+        uid: authState.uid,
+        name: state.user.name || "User",
+        handle: state.user.handle || "@user",
+        idNum: ensureUserId(),
+        email: authState.email || "",
+        phone: authState.phone || "",
+        bio: state.user.bio || "",
+        dp: state.user.dp && state.user.dp.length < 40000 ? state.user.dp : "",
+        activeRoomId: state.activeRoomId || "personal-room",
+        lastSeen: Date.now()
+      };
+      await fbDb.ref(`users/${key}`).set(profile).catch(() => {});
+      await fbDb.ref(`accounts/${authState.uid}/profile`).set(profile).catch(() => {});
+    }
+
+    document.getElementById("authTabEmailBtn").onclick = () => {
+      document.getElementById("authTabEmailBtn").classList.add("active");
+      document.getElementById("authTabPhoneBtn").classList.remove("active");
+      document.getElementById("authEmailPanel").style.display = "flex";
+      document.getElementById("authPhonePanel").style.display = "none";
+    };
+    document.getElementById("authTabPhoneBtn").onclick = () => {
+      document.getElementById("authTabPhoneBtn").classList.add("active");
+      document.getElementById("authTabEmailBtn").classList.remove("active");
+      document.getElementById("authPhonePanel").style.display = "flex";
+      document.getElementById("authEmailPanel").style.display = "none";
+    };
+
+    document.getElementById("authEmailLoginBtn").onclick = async () => {
+      const email = document.getElementById("authEmailInput").value.trim();
+      const pass = document.getElementById("authPassInput").value;
+      if (!email || !pass) return setAuthMsg("Email और Password डालें।");
+      setAuthMsg("Signing in...");
+      try {
+        await fbAuth.signInWithEmailAndPassword(email, pass);
+        setAuthMsg("");
+      } catch (e) {
+        setAuthMsg(e.message || "Sign in failed.");
+      }
+    };
+
+    document.getElementById("authEmailSignupBtn").onclick = async () => {
+      const name = document.getElementById("authNameInput").value.trim();
+      let handle = document.getElementById("authHandleInput").value.trim();
+      const email = document.getElementById("authEmailInput").value.trim();
+      const pass = document.getElementById("authPassInput").value;
+      if (!email || pass.length < 6) return setAuthMsg("सही Email और कम से कम 6 अक्षर का Password डालें।");
+      if (name) state.user.name = name;
+      if (handle) state.user.handle = handle.startsWith("@") ? handle : "@" + handle;
+      setAuthMsg("Creating account...");
+      try {
+        const cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
+        if (name) await cred.user.updateProfile({ displayName: name });
+        setAuthMsg("");
+      } catch (e) {
+        setAuthMsg(e.message || "Signup failed.");
+      }
+    };
+
+    document.getElementById("authSendOtpBtn").onclick = async () => {
+      const phone = document.getElementById("authPhoneInput").value.trim();
+      if (!phone.startsWith("+")) return setAuthMsg("Country code के साथ नंबर डालें (जैसे +919876543210)।");
+      setAuthMsg("Sending OTP...");
+      try {
+        if (!window.recaptchaVerifier) {
+          window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
+        }
+        phoneConfirmResult = await fbAuth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+        setAuthMsg("OTP भेज दिया गया है।");
+      } catch (e) {
+        setAuthMsg(e.message || "OTP failed.");
+      }
+    };
+
+    document.getElementById("authVerifyOtpBtn").onclick = async () => {
+      const code = document.getElementById("authOtpInput").value.trim();
+      if (!phoneConfirmResult || !code) return setAuthMsg("OTP डालें।");
+      setAuthMsg("Verifying...");
+      try {
+        await phoneConfirmResult.confirm(code);
+        setAuthMsg("");
+      } catch (e) {
+        setAuthMsg(e.message || "Invalid OTP.");
+      }
+    };
+
+    document.getElementById("signOutBtn").onclick = async () => {
+      if (fbAuth) await fbAuth.signOut().catch(() => {});
+    };
+
+    // Friend Request (Send -> Accept / Reject -> Mutual Friends)
+    async function sendFriendRequest(targetHandle, targetName = "", targetIdNum = "") {
+      if (!fbDb || !authState.uid) return alert("पहले रियल Email या Phone से Login करें।");
+      const targetKey = handleKeyFromHandle(targetHandle);
+      if (!targetKey) return alert("सही @username डालें।");
+      const myKey = handleKeyFromHandle(state.user.handle) || authState.uid;
+      if (targetKey === myKey) return alert("आप खुद को रिक्वेस्ट नहीं भेज सकते।");
+
+      const reqData = {
+        fromUid: authState.uid,
+        fromKey: myKey,
+        fromName: state.user.name || "User",
+        fromHandle: state.user.handle || "@user",
+        fromIdNum: ensureUserId(),
+        status: "pending",
+        ts: Date.now()
+      };
+      await fbDb.ref(`friendRequests/${targetKey}/${myKey}`).set(reqData);
+      alert(`Friend request भेज दी गई: ${targetHandle}`);
+    }
+
+    async function respondFriendRequest(fromKey, accept) {
+      if (!fbDb || !authState.uid) return;
+      const myKey = handleKeyFromHandle(state.user.handle) || authState.uid;
+      const snap = await fbDb.ref(`friendRequests/${myKey}/${fromKey}`).once("value");
+      const req = snap.val();
+      if (!req) return;
+
+      if (accept) {
+        const peerFriend = {
+          id: fromKey,
+          uid: req.fromUid || "",
+          name: req.fromName || fromKey,
+          handle: req.fromHandle || "@" + fromKey,
+          sub: req.fromIdNum ? `ID: ${req.fromIdNum}` : "Verified Friend",
+          last: "Friend request accepted",
+          time: "Now",
+          peerMicOn: false
+        };
+        const myFriend = {
+          id: myKey,
+          uid: authState.uid,
+          name: state.user.name || "User",
+          handle: state.user.handle || "@user",
+          sub: `ID: ${ensureUserId()}`,
+          last: "Friend request accepted",
+          time: "Now",
+          peerMicOn: false
+        };
+        await fbDb.ref(`friends/${myKey}/${fromKey}`).set(peerFriend);
+        await fbDb.ref(`friends/${fromKey}/${myKey}`).set(myFriend);
+        if (!state.friends.some(f => f.id === fromKey)) {
+          state.friends.unshift(peerFriend);
+          saveState();
+        }
+      }
+      await fbDb.ref(`friendRequests/${myKey}/${fromKey}`).remove();
+      renderInbox();
+    }
+
+    let pendingRequestsList = [];
+    function renderFriendRequestsBox() {
+      const box = document.getElementById("friendRequestsBox");
+      if (!box) return;
+      if (!pendingRequestsList.length) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      box.style.display = "block";
+      box.innerHTML = `<div style="padding:8px 14px;font-size:12px;font-weight:800;color:#92400e;">Friend Requests (${pendingRequestsList.length})</div>` +
+        pendingRequestsList.map(r => `
+          <div class="req-card">
+            <div style="min-width:0;">
+              <div style="font-weight:700;color:#111827;">${escapeHtml(r.fromName)} <span style="color:#4f46e5;">${escapeHtml(r.fromHandle)}</span></div>
+              <div style="font-size:11px;color:#6b7280;">ID: ${escapeHtml(r.fromIdNum || "-")}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="btn" style="padding:5px 10px;font-size:11px;" onclick="respondFriendRequest('${escapeHtml(r.fromKey)}', true)">Accept</button>
+              <button class="btn danger" style="padding:5px 10px;font-size:11px;" onclick="respondFriendRequest('${escapeHtml(r.fromKey)}', false)">Reject</button>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function dmThreadId(peerId) {
+      const myKey = handleKeyFromHandle(state.user.handle) || authState.uid || "me";
+      return [myKey, peerId].sort().join("__");
+    }
+
+    function startSocialListeners() {
+      if (!fbDb || !authState.uid) return;
+      const myKey = handleKeyFromHandle(state.user.handle) || authState.uid;
+
+      fbDb.ref(`friendRequests/${myKey}`).on("value", (snap) => {
+        const val = snap.val() || {};
+        pendingRequestsList = Object.entries(val)
+          .map(([k, v]) => ({ ...v, fromKey: k }))
+          .filter(r => r.status === "pending");
+        renderFriendRequestsBox();
+      });
+
+      fbDb.ref(`friends/${myKey}`).on("value", (snap) => {
+        const val = snap.val() || {};
+        const remoteFriends = Object.values(val);
+        if (remoteFriends.length) {
+          state.friends = remoteFriends;
+          saveState();
+          renderInbox();
+        }
+      });
+
+      fbDb.ref(`invites/${myKey}`).limitToLast(1).on("child_added", (snap) => {
+        const inv = snap.val();
+        if (!inv || inv.ts < Date.now() - 120000) return;
+        if (confirm(`${inv.fromHandle} ने आपको Room "${inv.roomId}" में Invite किया है। Join करना है?`)) {
+          openRoom(inv.roomId || "personal-room");
+        }
+        snap.ref.remove().catch(() => {});
+      });
+    }
+
+    // Override addFriendFromSearch & addFriendBtn to send real Friend Requests
+    addFriendFromSearch = function(handle, name, idNum) {
+      sendFriendRequest(handle, name, idNum);
+    };
+    document.getElementById("addFriendBtn").onclick = () => {
+      const inp = document.getElementById("addFriendHandleInput");
+      let handle = inp.value.trim();
+      if (!handle) return;
+      if (!handle.startsWith("@")) handle = "@" + handle;
+      sendFriendRequest(handle);
+      inp.value = "";
+    };
+
+    // DM live cloud sync + Room Invite + Voice Call button
+    const origOpenDm = openDm;
+    openDm = function(id) {
+      origOpenDm(id);
+      if (!fbDb) return;
+      const tid = dmThreadId(id);
+      fbDb.ref(`dms/${tid}`).off();
+      fbDb.ref(`dms/${tid}`).on("value", (snap) => {
+        const val = snap.val() || {};
+        const list = Object.values(val).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => ({
+          from: m.senderUid === authState.uid ? "me" : "them",
+          text: m.text || ""
+        }));
+        state.dmMessages[id] = list;
+        saveState();
+        if (state.activeDmId === id) renderDmMessages();
+      });
+    };
+
+    document.getElementById("dmSendBtn").onclick = async () => {
+      const inp = document.getElementById("dmMsgInput");
+      const txt = inp.value.trim();
+      if (!txt || !state.activeDmId) return;
+      const msg = {
+        senderUid: authState.uid || voiceEngine.clientId,
+        senderHandle: state.user.handle || "@user",
+        text: txt,
+        ts: Date.now()
+      };
+      inp.value = "";
+      state.dmMessages[state.activeDmId] = state.dmMessages[state.activeDmId] || [];
+      state.dmMessages[state.activeDmId].push({ from: "me", text: txt });
+      renderDmMessages();
+      if (fbDb) {
+        await fbDb.ref(`dms/${dmThreadId(state.activeDmId)}`).push(msg).catch(() => {});
+      }
+    };
+
+    document.getElementById("dmInviteRoomBtn").onclick = async () => {
+      const peer = state.friends.find(c => c.id === state.activeDmId);
+      if (!peer || !fbDb) return;
+      const roomId = state.activeRoomId || "personal-room";
+      await fbDb.ref(`invites/${peer.id}`).push({
+        fromHandle: state.user.handle || "@user",
+        roomId,
+        ts: Date.now()
+      });
+      document.getElementById("dmCallStateText").textContent = `Invite sent to ${peer.handle}`;
+    };
+
+    document.getElementById("dmCallBtn").onclick = async () => {
+      const peer = state.friends.find(c => c.id === state.activeDmId);
+      if (!peer) return;
+      voiceEngine.roomCode = "dm_" + dmThreadId(peer.id);
+      state.myDmMicOn = true;
+      updateDmMicUI();
+      document.getElementById("dmCallStateText").textContent = "Calling...";
+      await joinRoomVoice(true);
+      document.getElementById("dmCallStateText").textContent = "In Voice Call";
+    };
+
+    // Publish real posts to global /posts node so all authenticated users see them
+    const origPublishPost = document.getElementById("publishPostBtn").onclick;
+    document.getElementById("publishPostBtn").onclick = async () => {
+      const txt = document.getElementById("postTextInput").value.trim();
+      if (!txt && !state.pickedMedia.length) return;
+      const pid = "p_" + Date.now() + "_" + (authState.uid || "u").slice(0, 5);
+      const postObj = {
+        id: pid,
+        authorUid: authState.uid || "",
+        author: state.user.name,
+        handle: state.user.handle,
+        isOwn: true,
+        ts: Date.now(),
+        time: "Just now",
+        text: txt || "Shared media",
+        topic: "# " + state.selectedTopic,
+        media: state.pickedMedia[0] || ""
+      };
+      if (fbDb) {
+        await fbDb.ref(`globalPosts/${pid}`).set(postObj).catch(() => {});
+      }
+      state.posts.unshift(postObj);
+      document.getElementById("postTextInput").value = "";
+      state.pickedMedia = [];
+      document.getElementById("selectedMediaPreview").innerHTML = "";
+      document.getElementById("createPostScreen").classList.remove("open");
+      saveState();
+      renderPosts(document.getElementById("globalSearchInput").value);
+    };
+
+    setTimeout(() => {
+      initFirebaseSdk();
+      if (fbDb) {
+        fbDb.ref("globalPosts").limitToLast(40).on("value", (snap) => {
+          const val = snap.val() || {};
+          const remotePosts = Object.values(val).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          if (remotePosts.length) {
+            state.posts = remotePosts;
+            saveState();
+            renderPosts(document.getElementById("globalSearchInput").value);
+          }
+        });
+      }
+    }, 50);
+
+    
+    // Unified single-file build helper (v13)
+    window.DiritizzzConfig = {
+      firebaseApiKey: FIREBASE_CONFIG.apiKey,
+      firebaseDatabaseUrl: FIREBASE_CONFIG.databaseURL,
+      getYouTubeApiKey: () => localStorage.getItem(YT_KEY_STORAGE) || "",
+      setYouTubeApiKey: (k) => {
+        if (k && k.trim()) localStorage.setItem(YT_KEY_STORAGE, k.trim());
+        else localStorage.removeItem(YT_KEY_STORAGE);
+      }
+    };
+
+    // === Global Active App Rooms Registry (Firebase /globalRooms) ===
+    const globalRoomsState = {
+      remoteRooms: {},
+      heartbeatTimer: null,
+      pollTimer: null
+    };
+
+    const APP_ROOM_TEMPLATES = [
+      { id: "room_youtube", title: "YouTube Party Room", app: "YouTube", mode: "youtube", tag: "YT", thumb: PRESET_THUMBS[3] },
+      { id: "room_netflix", title: "Netflix Chat Room", app: "Netflix", mode: "netflix", tag: "N", thumb: PRESET_THUMBS[2] },
+      { id: "room_hotstar", title: "Jio Hotstar Chat Room", app: "Jio Hotstar", mode: "hotstar", tag: "HS", thumb: PRESET_THUMBS[1] },
+      { id: "room_chrome", title: "Chrome Links Room", app: "Google Chrome", mode: "chrome", tag: "WEB", thumb: PRESET_THUMBS[4] },
+      { id: "room_prime", title: "Prime Video Room", app: "Prime Video", mode: "prime", tag: "PV", thumb: PRESET_THUMBS[0] },
+      { id: "room_music", title: "Music & SoundCloud Room", app: "Music", mode: "youtube", tag: "SC", thumb: PRESET_THUMBS[4] }
+    ];
+
+    function ensureAppRoomsInState() {
+      const existingIds = new Set((state.rooms || []).map(r => r.id));
+      APP_ROOM_TEMPLATES.forEach(tpl => {
+        if (!existingIds.has(tpl.id)) {
+          state.rooms.push({
+            id: tpl.id,
+            title: tpl.title,
+            app: tpl.app,
+            isHost: false,
+            count: tpl.tag,
+            thumb: tpl.thumb,
+            mode: tpl.mode,
+            activeUsers: 0
+          });
+        } else {
+          const r = state.rooms.find(x => x.id === tpl.id);
+          if (r && !r.app) r.app = tpl.app;
+        }
+      });
+    }
+
+    async function publishGlobalRoomPresence() {
+      const dbUrl = (fbSync && fbSync.dbUrl) || FIREBASE_CONFIG.databaseURL;
+      if (!dbUrl) return;
+      const roomId = state.activeRoomId || "personal-room";
+      const roomObj = (state.rooms || []).find(r => r.id === roomId) || { id: roomId, title: roomId, mode: "youtube" };
+      const isStageOpen = Boolean(document.getElementById("roomStage")?.classList.contains("open"));
+      const idNum = ensureUserId();
+      const memberKey = encodeURIComponent(voiceEngine.clientId || ("u_" + idNum));
+      const memberRec = {
+        clientId: voiceEngine.clientId,
+        idNum,
+        name: state.user.name || "User",
+        handle: state.user.handle || "@user",
+        roomId,
+        roomTitle: roomObj.title || roomId,
+        app: roomObj.app || (roomId.replace(/^room_/, "").toUpperCase()),
+        mode: roomObj.mode || "youtube",
+        active: isStageOpen,
+        lastSeen: Date.now()
+      };
+      try {
+        await fetch(`${dbUrl}/globalRooms/${encodeURIComponent(roomId)}/meta.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: roomId,
+            title: roomObj.title || roomId,
+            app: roomObj.app || "App",
+            mode: roomObj.mode || "youtube",
+            hostHandle: state.user.handle || "@user",
+            updatedAt: Date.now()
+          })
+        });
+        await fetch(`${dbUrl}/globalRooms/${encodeURIComponent(roomId)}/members/${memberKey}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(memberRec)
+        });
+      } catch {}
+    }
+
+    async function pollGlobalRooms() {
+      const dbUrl = (fbSync && fbSync.dbUrl) || FIREBASE_CONFIG.databaseURL;
+      if (!dbUrl) return;
+      try {
+        const res = await fetch(`${dbUrl}/globalRooms.json`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== "object") return;
+        const now = Date.now();
+        const summary = {};
+        Object.entries(data).forEach(([roomId, payload]) => {
+          const membersObj = (payload && payload.members) || {};
+          const activeMembers = Object.values(membersObj).filter(m => m && m.active && (now - (m.lastSeen || 0)) < 30000);
+          summary[roomId] = {
+            meta: (payload && payload.meta) || { id: roomId, title: roomId },
+            members: activeMembers,
+            activeCount: activeMembers.length
+          };
+        });
+        globalRoomsState.remoteRooms = summary;
+        renderRooms(document.getElementById("globalSearchInput")?.value || "");
+      } catch {}
+    }
+
+    function inviteToRoom(roomId, roomTitle, ev) {
+      if (ev) ev.stopPropagation();
+      const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      if (fbDb && authState && authState.uid && Array.isArray(state.friends) && state.friends.length) {
+        state.friends.forEach(f => {
+          if (f && f.id) {
+            fbDb.ref(`invites/${f.id}`).push({
+              fromHandle: state.user.handle || "@user",
+              roomId,
+              ts: Date.now()
+            }).catch(() => {});
+          }
+        });
+      }
+      alert(`Invite भेजा गया: ${roomTitle} (Room Link कॉपी हो गया)`);
+    }
+
+    // Check ?room= query param on load to jump straight into a room if invited
+    (function checkInviteRoomParam() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const invitedRoom = params.get("room");
+        if (invitedRoom) {
+          state.activeRoomId = invitedRoom;
+          saveState();
+        }
+      } catch {}
+    })();
+
+    const _origRenderRooms = renderRooms;
+    renderRooms = function(filter = "") {
+      ensureAppRoomsInState();
+      const q = (filter || "").trim().toLowerCase();
+      const grid = document.getElementById("roomsGrid");
+      if (!grid) return;
+
+      const remoteMap = globalRoomsState.remoteRooms || {};
+      const myRoomId = state.activeRoomId || "personal-room";
+      const myStageOpen = Boolean(document.getElementById("roomStage")?.classList.contains("open"));
+
+      const enriched = state.rooms.map(r => {
+        const rem = remoteMap[r.id];
+        let activeCount = rem ? rem.activeCount : 0;
+        if (myStageOpen && myRoomId === r.id) {
+          const hasMe = rem && rem.members && rem.members.some(m => m.clientId === voiceEngine.clientId);
+          if (!hasMe) activeCount += 1;
+        }
+        const memberNames = rem && rem.members ? rem.members.map(m => m.handle || m.name).filter(Boolean) : [];
+        const appLabel = r.app || (r.id === "personal-room" ? "Host" : r.id.replace(/^room_/, "").toUpperCase());
+        return { ...r, activeCount, memberNames, appLabel };
+      });
+
+      // Active rooms strictly at the top (highest activeCount first), then 0-active rooms
+      const filtered = enriched
+        .filter(r => {
+          if (!q) return true;
+          return (
+            (r.title || "").toLowerCase().includes(q) ||
+            (r.appLabel || "").toLowerCase().includes(q) ||
+            (r.id || "").toLowerCase().includes(q) ||
+            r.memberNames.some(n => n.toLowerCase().includes(q)) ||
+            (r.isHost && (state.user.handle || "").toLowerCase().includes(q))
+          );
+        })
+        .sort((a, b) => {
+          if (b.activeCount !== a.activeCount) return b.activeCount - a.activeCount;
+          if (a.isHost && !b.isHost) return -1;
+          if (!a.isHost && b.isHost) return 1;
+          return 0;
+        });
+
+      const activeRoomsCount = enriched.filter(r => r.activeCount > 0).length;
+      const totalActivePeople = enriched.reduce((sum, r) => sum + r.activeCount, 0);
+      const labelEl = document.querySelector("#roomsView .section-label");
+      if (labelEl) {
+        labelEl.textContent = `Active Rooms Top (${activeRoomsCount} rooms • ${totalActivePeople} active)`;
+      }
+
+      grid.innerHTML = filtered.map(r => {
+        const isLive = r.activeCount > 0;
+        const countLabel = `Active: ${r.activeCount}`;
+        const subText = isLive
+          ? `${r.appLabel} • ${r.memberNames.slice(0, 2).join(", ") || "In room"}`
+          : `${r.appLabel} • Tap to join`;
+        return `
+          <div class="room-card ${r.isHost ? "host-card" : ""}" style="${isLive ? "border-color:rgba(0,230,118,0.85);" : ""}" onclick="openRoom('${r.id}')">
+            ${r.thumb
+              ? `<img class="room-thumb" src="${r.thumb}" alt="${escapeHtml(r.title)}" />`
+              : `<div class="room-thumb-empty"></div>`
+            }
+            <div class="room-overlay">
+              <div class="room-top-row">
+                ${r.isHost ? `<span class="host-badge">Host</span>` : `<span class="host-badge" style="background:rgba(255,255,255,0.16);color:#fff;">${escapeHtml(r.appLabel)}</span>`}
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="count-badge" style="${isLive ? "background:rgba(0,184,148,0.92);color:#062118;" : ""}">${escapeHtml(countLabel)}</span>
+                  <button type="button" onclick="inviteToRoom('${r.id}', '${escapeHtml(r.title)}', event)" style="border:1px solid rgba(255,255,255,0.28);background:rgba(108,92,231,0.88);color:#fff;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;">Invite</button>
+                </div>
+              </div>
+              <div>
+                <div class="room-title">${escapeHtml(r.title)}</div>
+                <div class="room-sub">${escapeHtml(subText)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    const _origOpenRoom = openRoom;
+    openRoom = function(roomId) {
+      _origOpenRoom(roomId);
+      publishGlobalRoomPresence();
+    };
+
+    // Also include active rooms in global search dropdown so friends can find which room someone is in
+    const _origSearchGlobalUsers = searchGlobalUsers;
+    searchGlobalUsers = async function(query) {
+      await _origSearchGlobalUsers(query);
+      const q = (query || "").trim().toLowerCase().replace(/^@/, "");
+      const box = document.getElementById("userSearchResults");
+      if (!q || !box) return;
+      const remList = Object.values(globalRoomsState.remoteRooms || {}).filter(rm => {
+        const title = String(rm.meta?.title || rm.meta?.id || "").toLowerCase();
+        const app = String(rm.meta?.app || "").toLowerCase();
+        const memMatch = (rm.members || []).some(m =>
+          String(m.handle || "").toLowerCase().includes(q) || String(m.name || "").toLowerCase().includes(q)
+        );
+        return rm.activeCount > 0 && (title.includes(q) || app.includes(q) || memMatch);
+      });
+      if (remList.length) {
+        const roomsHtml = `<div style="font-size:11px;color:#55efc4;font-weight:700;margin:6px 0 4px;">Active App Rooms (Friends Inside)</div>` +
+          remList.map(rm => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:10px;background:rgba(0,184,148,0.12);border:1px solid rgba(0,184,148,0.35);margin-bottom:6px;">
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:700;">${escapeHtml(rm.meta?.title || rm.meta?.id)} <span style="font-size:11px;color:#55efc4;">● ${rm.activeCount} active</span></div>
+                <div style="font-size:11px;color:var(--muted);">${escapeHtml((rm.members || []).map(m => m.handle || m.name).join(", "))}</div>
+              </div>
+              <button class="btn" style="padding:4px 8px;font-size:11px;" onclick="joinRoomFromSearch('${escapeHtml(rm.meta?.id || "personal-room")}')">Join</button>
+            </div>
+          `).join("");
+        box.style.display = "block";
+        box.innerHTML = (box.innerHTML || "") + roomsHtml;
+      }
+    };
+
+    function startGlobalRoomsLoop() {
+      ensureAppRoomsInState();
+      publishGlobalRoomPresence();
+      pollGlobalRooms();
+      if (globalRoomsState.heartbeatTimer) clearInterval(globalRoomsState.heartbeatTimer);
+      if (globalRoomsState.pollTimer) clearInterval(globalRoomsState.pollTimer);
+      globalRoomsState.heartbeatTimer = setInterval(publishGlobalRoomPresence, 8000);
+      globalRoomsState.pollTimer = setInterval(pollGlobalRooms, 4000);
+    }
+
+
+    // === Room Lock System (Hide locked room from list & require PIN to enter) ===
+    const roomLockState = {
+      pendingRoomId: null,
+      mode: "unlock", // "lock" | "unlock"
+      remoteLocks: {}
+    };
+
+    function getRoomLockRecord(roomId) {
+      const localLocks = state.roomLocks || {};
+      const rem = roomLockState.remoteLocks || {};
+      const rec = localLocks[roomId] || rem[roomId] || null;
+      if (rec && rec.locked) return rec;
+      return null;
+    }
+
+    function isRoomOwner(roomId) {
+      const rec = getRoomLockRecord(roomId);
+      if (!rec) return roomId === "personal-room";
+      if (rec.ownerClientId && rec.ownerClientId === voiceEngine.clientId) return true;
+      if (rec.ownerHandle && state.user.handle && rec.ownerHandle === state.user.handle) return true;
+      return roomId === "personal-room";
+    }
+
+    function openLockModal(roomId, mode) {
+      roomLockState.pendingRoomId = roomId;
+      roomLockState.mode = mode;
+      const room = (state.rooms || []).find(r => r.id === roomId) || { title: roomId };
+      const modal = document.getElementById("roomLockModal");
+      const titleEl = document.getElementById("lockModalTitle");
+      const descEl = document.getElementById("lockModalDesc");
+      const inp = document.getElementById("roomLockPinInput");
+      const statusEl = document.getElementById("lockModalStatus");
+      const lockBtn = document.getElementById("lockSetConfirmBtn");
+      const unlockBtn = document.getElementById("lockUnlockConfirmBtn");
+
+      inp.value = "";
+      statusEl.textContent = "";
+
+      if (mode === "lock") {
+        titleEl.textContent = `Lock: ${room.title}`;
+        descEl.textContent = "लॉक लगाने के बाद यह रूम दूसरों की लिस्ट में नहीं दिखेगा (सिर्फ़ आप PIN से खोल सकेंगे)।";
+        lockBtn.style.display = "block";
+        lockBtn.textContent = "Lock & Hide Room";
+        unlockBtn.style.display = "none";
+      } else {
+        titleEl.textContent = `Locked Room: ${room.title}`;
+        descEl.textContent = "यह रूम लॉक है। अंदर जाने या अनलॉक करने के लिए PIN डालें।";
+        lockBtn.style.display = "none";
+        unlockBtn.style.display = "block";
+        unlockBtn.textContent = "Enter Room";
+      }
+      modal.style.display = "flex";
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function closeLockModal() {
+      const modal = document.getElementById("roomLockModal");
+      if (modal) modal.style.display = "none";
+      roomLockState.pendingRoomId = null;
+    }
+
+    async function syncRoomLockToFirebase(roomId, recOrNull) {
+      const dbUrl = (fbSync && fbSync.dbUrl) || FIREBASE_CONFIG.databaseURL;
+      if (!dbUrl) return;
+      const url = `${dbUrl}/roomLocks/${encodeURIComponent(roomId)}.json`;
+      try {
+        if (recOrNull) {
+          await fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(recOrNull)
+          });
+        } else {
+          await fetch(url, { method: "DELETE" }).catch(() => {});
+        }
+      } catch {}
+    }
+
+    async function pollRoomLocks() {
+      const dbUrl = (fbSync && fbSync.dbUrl) || FIREBASE_CONFIG.databaseURL;
+      if (!dbUrl) return;
+      try {
+        const res = await fetch(`${dbUrl}/roomLocks.json`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        roomLockState.remoteLocks = (data && typeof data === "object") ? data : {};
+        renderRooms(document.getElementById("globalSearchInput")?.value || "");
+      } catch {}
+    }
+
+    function toggleRoomLock(roomId, ev) {
+      if (ev) ev.stopPropagation();
+      const existing = getRoomLockRecord(roomId);
+      if (existing) {
+        if (!confirm("इस रूम का लॉक हटाना है?")) return;
+        if (state.roomLocks) delete state.roomLocks[roomId];
+        delete roomLockState.remoteLocks[roomId];
+        saveState();
+        syncRoomLockToFirebase(roomId, null);
+        renderRooms(document.getElementById("globalSearchInput")?.value || "");
+        return;
+      }
+      openLockModal(roomId, "lock");
+    }
+
+    document.getElementById("closeLockModalBtn").onclick = closeLockModal;
+
+    document.getElementById("lockSetConfirmBtn").onclick = async () => {
+      const roomId = roomLockState.pendingRoomId;
+      const pin = (document.getElementById("roomLockPinInput").value || "").trim();
+      const statusEl = document.getElementById("lockModalStatus");
+      if (!roomId) return;
+      if (pin.length < 4) {
+        statusEl.textContent = "कम से कम 4 अक्षर का PIN डालें।";
+        return;
+      }
+      state.roomLocks = state.roomLocks || {};
+      const rec = {
+        locked: true,
+        pin,
+        ownerClientId: voiceEngine.clientId,
+        ownerHandle: state.user.handle || "@user",
+        ts: Date.now()
+      };
+      state.roomLocks[roomId] = rec;
+      roomLockState.remoteLocks[roomId] = rec;
+      saveState();
+      await syncRoomLockToFirebase(roomId, rec);
+      closeLockModal();
+      renderRooms(document.getElementById("globalSearchInput")?.value || "");
+    };
+
+    document.getElementById("lockUnlockConfirmBtn").onclick = () => {
+      const roomId = roomLockState.pendingRoomId;
+      const pin = (document.getElementById("roomLockPinInput").value || "").trim();
+      const statusEl = document.getElementById("lockModalStatus");
+      const rec = getRoomLockRecord(roomId);
+      if (!rec) {
+        closeLockModal();
+        _origOpenRoom(roomId);
+        publishGlobalRoomPresence();
+        return;
+      }
+      if (pin !== rec.pin) {
+        statusEl.textContent = "गलत PIN है।";
+        return;
+      }
+      closeLockModal();
+      _origOpenRoom(roomId);
+      publishGlobalRoomPresence();
+    };
+
+    // Guard openRoom so locked rooms require PIN
+    const _origOpenRoomBeforeLock = _origOpenRoom;
+    _origOpenRoom = function(roomId) {
+      const rec = getRoomLockRecord(roomId);
+      if (rec && !isRoomOwner(roomId)) {
+        openLockModal(roomId, "unlock");
+        return;
+      }
+      _origOpenRoomBeforeLock(roomId);
+    };
+
+    // Override renderRooms to hide locked rooms from others & show Lock/Unlock button
+    const _origRenderRoomsBeforeLock = renderRooms;
+    renderRooms = function(filter = "") {
+      ensureAppRoomsInState();
+      const q = (filter || "").trim().toLowerCase();
+      const grid = document.getElementById("roomsGrid");
+      if (!grid) return;
+
+      const remoteMap = globalRoomsState.remoteRooms || {};
+      const myRoomId = state.activeRoomId || "personal-room";
+      const myStageOpen = Boolean(document.getElementById("roomStage")?.classList.contains("open"));
+
+      const enriched = state.rooms
+        .filter(r => {
+          const lockRec = getRoomLockRecord(r.id);
+          if (lockRec && !isRoomOwner(r.id)) return false; // Hidden from others when locked
+          return true;
+        })
+        .map(r => {
+          const rem = remoteMap[r.id];
+          let activeCount = rem ? rem.activeCount : 0;
+          if (myStageOpen && myRoomId === r.id) {
+            const hasMe = rem && rem.members && rem.members.some(m => m.clientId === voiceEngine.clientId);
+            if (!hasMe) activeCount += 1;
+          }
+          const memberNames = rem && rem.members ? rem.members.map(m => m.handle || m.name).filter(Boolean) : [];
+          const appLabel = r.app || (r.id === "personal-room" ? "Host" : r.id.replace(/^room_/, "").toUpperCase());
+          const isLocked = Boolean(getRoomLockRecord(r.id));
+          return { ...r, activeCount, memberNames, appLabel, isLocked };
+        });
+
+      const filtered = enriched
+        .filter(r => {
+          if (!q) return true;
+          return (
+            (r.title || "").toLowerCase().includes(q) ||
+            (r.appLabel || "").toLowerCase().includes(q) ||
+            (r.id || "").toLowerCase().includes(q) ||
+            r.memberNames.some(n => n.toLowerCase().includes(q)) ||
+            (r.isHost && (state.user.handle || "").toLowerCase().includes(q))
+          );
+        })
+        .sort((a, b) => {
+          if (b.activeCount !== a.activeCount) return b.activeCount - a.activeCount;
+          if (a.isHost && !b.isHost) return -1;
+          if (!a.isHost && b.isHost) return 1;
+          return 0;
+        });
+
+      const activeRoomsCount = enriched.filter(r => r.activeCount > 0).length;
+      const totalActivePeople = enriched.reduce((sum, r) => sum + r.activeCount, 0);
+      const labelEl = document.querySelector("#roomsView .section-label");
+      if (labelEl) {
+        labelEl.textContent = `Active Rooms Top (${activeRoomsCount} rooms • ${totalActivePeople} active)`;
+      }
+
+      grid.innerHTML = filtered.map(r => {
+        const isLive = r.activeCount > 0;
+        const countLabel = `Active: ${r.activeCount}`;
+        const subText = isLive
+          ? `${r.appLabel} • ${r.memberNames.slice(0, 2).join(", ") || "In room"}`
+          : `${r.appLabel} • Tap to join`;
+        return `
+          <div class="room-card ${r.isHost ? "host-card" : ""}" style="${isLive ? "border-color:rgba(0,230,118,0.85);" : ""}" onclick="openRoom('${r.id}')">
+            ${r.thumb
+              ? `<img class="room-thumb" src="${r.thumb}" alt="${escapeHtml(r.title)}" />`
+              : `<div class="room-thumb-empty"></div>`
+            }
+            <div class="room-overlay">
+              <div class="room-top-row">
+                ${r.isHost ? `<span class="host-badge">Host</span>` : `<span class="host-badge" style="background:rgba(255,255,255,0.16);color:#fff;">${escapeHtml(r.appLabel)}</span>`}
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="count-badge" style="${isLive ? "background:rgba(0,184,148,0.92);color:#062118;" : ""}">${escapeHtml(countLabel)}</span>
+                  <button type="button" onclick="toggleRoomLock('${r.id}', event)" style="border:1px solid rgba(255,255,255,0.28);background:${r.isLocked ? "rgba(255,77,109,0.9)" : "rgba(255,255,255,0.18)"};color:#fff;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;">${r.isLocked ? "🔒 Unlock" : "🔒 Lock"}</button>
+                  <button type="button" onclick="inviteToRoom('${r.id}', '${escapeHtml(r.title)}', event)" style="border:1px solid rgba(255,255,255,0.28);background:rgba(108,92,231,0.88);color:#fff;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;">Invite</button>
+                </div>
+              </div>
+              <div>
+                <div class="room-title">${escapeHtml(r.title)}</div>
+                <div class="room-sub">${escapeHtml(subText)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    setInterval(pollRoomLocks, 4000);
+    pollRoomLocks();
+
     // Init
+    ensureAppRoomsInState();
+    startGlobalRoomsLoop();
     applyUserUI();
     startFirebaseSyncLoop();
     applyWallpaper();
     renderRooms();
     renderPosts();
   </script>
+
+  <!-- Room Lock Modal (PIN/Password Lock - Hides Room from List & Blocks Entry) -->
+  <div id="roomLockModal" style="display:none;position:fixed;inset:0;z-index:140;background:rgba(9,9,15,0.88);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px;">
+    <div style="width:100%;max-width:380px;background:#161626;border:1px solid var(--border);border-radius:18px;padding:16px;color:#fff;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="lockModalTitle">Room Lock</strong>
+        <button class="btn secondary" id="closeLockModalBtn" style="padding:4px 9px;font-size:11px;">✕</button>
+      </div>
+      <div id="lockModalDesc" style="font-size:12px;color:var(--muted);"></div>
+      <input class="link-input" id="roomLockPinInput" type="password" placeholder="PIN / Password (min 4 chars)" />
+      <div id="lockModalStatus" style="font-size:11px;color:#ffd166;min-height:16px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="lockSetConfirmBtn" style="flex:1;">Lock & Hide Room</button>
+        <button class="btn secondary" id="lockUnlockConfirmBtn" style="flex:1;display:none;">Unlock</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
