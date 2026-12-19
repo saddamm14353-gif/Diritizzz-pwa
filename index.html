@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0b12" />
-  <title>Diritizzz — Party & Social PWA (v18 Merged)</title>
+  <title>Diritizzz — Party & Social PWA (v18 YT + GIPHY)</title>
   <style>
     :root {
       --bg: #0b0b12;
@@ -257,6 +257,49 @@
     .pull-notice.open { display: flex; }
     .search-results-box { display: none; margin-top: 8px; background: rgba(20,20,33,0.92); border: 1px solid var(--border); border-radius: 14px; padding: 8px; max-height: 220px; overflow-y: auto; }
     .search-results-box.open { display: block; }
+  
+    .yt-suggest-box {
+      display: none;
+      margin-top: 6px;
+      background: rgba(18, 20, 34, 0.98);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+    .yt-suggest-box.open { display: block; }
+    .yt-suggest-item {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .yt-suggest-item:last-child { border-bottom: 0; }
+    .yt-suggest-item:hover { background: rgba(108, 92, 231, 0.25); }
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .quick-chip {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quick-chip:hover { border-color: var(--accent); background: rgba(108,92,231,0.22); }
+
   </style>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -404,9 +447,17 @@
 
     <div class="yt-search-panel" id="ytSearchPanel">
       <div style="display:flex;gap:6px;align-items:center;">
-        <input class="link-input" id="roomYtSearchInput" placeholder="Search YouTube inside room..." />
+        <input class="link-input" id="roomYtSearchInput" placeholder="YouTube नाम या लिंक (watch/shorts/youtu.be)..." />
         <button class="btn" id="roomYtSearchBtn" type="button" style="padding:7px 10px;">Search</button>
         <button class="btn secondary" id="openYtKeyBtn" type="button" style="padding:7px 9px;">API Key</button>
+      </div>
+      <div id="ytSuggestBox" class="yt-suggest-box" role="listbox" aria-label="YouTube Suggestions"></div>
+      <div class="quick-chips" id="ytQuickChips">
+        <button type="button" class="quick-chip" data-yt-chip="hindi song">hindi song</button>
+        <button type="button" class="quick-chip" data-yt-chip="lofi hindi songs">lofi hindi songs</button>
+        <button type="button" class="quick-chip" data-yt-chip="arijit singh hits">arijit singh hits</button>
+        <button type="button" class="quick-chip" data-yt-chip="punjabi hits">punjabi hits</button>
+        <button type="button" class="quick-chip" data-yt-chip="trending music">trending music</button>
       </div>
       <div id="roomYtStatus" style="font-size:11px;color:var(--muted);margin-top:5px;"></div>
       <div class="yt-results-grid" id="roomYtResults"></div>
@@ -451,10 +502,17 @@
 
     <div class="gif-picker-panel" id="gifPickerPanel">
       <div style="display:flex;gap:6px;align-items:center;">
-        <input class="link-input" id="gifSearchInput" placeholder="Search GIFs (GIPHY key optional)..." />
+        <input class="link-input" id="gifSearchInput" placeholder="GIF नाम या लिंक डालें (GIPHY live)..." />
         <button class="btn sm" id="gifSearchBtn" type="button">Find</button>
         <button class="btn secondary sm" id="openGifKeyBtn" type="button">GIF Key</button>
         <button class="btn secondary sm" id="closeGifPickerBtn" type="button">✕</button>
+      </div>
+      <div class="quick-chips" id="gifQuickChips">
+        <button type="button" class="quick-chip" data-gif-chip="hello">hello</button>
+        <button type="button" class="quick-chip" data-gif-chip="laugh">laugh</button>
+        <button type="button" class="quick-chip" data-gif-chip="dance">dance</button>
+        <button type="button" class="quick-chip" data-gif-chip="love">love</button>
+        <button type="button" class="quick-chip" data-gif-chip="party">party</button>
       </div>
       <div id="gifStatusText" style="font-size:10px;color:var(--muted);margin-top:4px;"></div>
       <div class="gif-grid" id="gifResultsGrid"></div>
@@ -664,7 +722,6 @@
     (() => {
       "use strict";
 
-      // Global crash guards so minor runtime issues don't freeze the app
       window.addEventListener("error", (e) => {
         console.warn("Recovered error:", e.message || e);
       });
@@ -717,12 +774,18 @@
       const YT_KEY_STORAGE = "diritizzz_yt_api_key_v1";
       const GIF_KEY_STORAGE = "diritizzz_gif_api_key_v1";
 
-      // Seed YouTube API key once if not already set (safe localStorage fallback)
-      try {
-        if (!localStorage.getItem(YT_KEY_STORAGE)) {
-          localStorage.setItem(YT_KEY_STORAGE, "AIzaSyANB4gn1zkr3UBpxGHMmY59zq6vt8rWwmU");
-        }
-      } catch {}
+      const storageGet = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+      const storageSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+      const storageRemove = (k) => { try { localStorage.removeItem(k); } catch {} };
+
+      const DEFAULT_YT_KEY = "AIzaSyANB4gn1zkr3UBpxGHMmY59zq6vt8rWwmU";
+      const DEFAULT_GIF_KEY = "Sm3WqoHBhBnTkuDV4hSyUpjuWnJAV86S";
+      if (!storageGet(YT_KEY_STORAGE)) {
+        storageSet(YT_KEY_STORAGE, DEFAULT_YT_KEY);
+      }
+      if (!storageGet(GIF_KEY_STORAGE)) {
+        storageSet(GIF_KEY_STORAGE, DEFAULT_GIF_KEY);
+      }
 
       const defaultState = {
         user: { name: "Hrithik Sharma", handle: "@hrithik", bio: "Aren't we all sinners?", dp: "", gallery: [], idNum: "" },
@@ -757,7 +820,8 @@
 
       function loadState() {
         try {
-          const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem("diritizzz_state_v2") || "null");
+          const raw = storageGet(STORE_KEY) || storageGet("diritizzz_state_v2");
+          const saved = raw ? JSON.parse(raw) : null;
           if (!saved) return cloneDefaultState();
           const base = cloneDefaultState();
           return {
@@ -776,18 +840,26 @@
       const state = loadState();
 
       function saveState() {
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+        try { storageSet(STORE_KEY, JSON.stringify(state)); }
         catch {
-          try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, user: { ...state.user, gallery: [] } })); } catch {}
+          try { storageSet(STORE_KEY, JSON.stringify({ ...state, user: { ...state.user, gallery: [] } })); } catch {}
         }
       }
 
       const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      const safeUrl = (u) => {
+        const s = String(u || "").trim();
+        if (!s) return "";
+        if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(s)) return s;
+        try { const p = new URL(s); if (p.protocol === "https:" || p.protocol === "http:") return p.toString(); } catch {}
+        return "";
+      };
       const handleKeyFromHandle = (h) => String(h || "").trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
       const ensureUserId = () => { if (!state.user.idNum) { state.user.idNum = String(Math.floor(10000000 + Math.random() * 90000000)); saveState(); } return state.user.idNum; };
 
       function getAvatarMarkup(name, dp) {
-        if (dp) return `<img src="${escapeHtml(dp)}" alt="${escapeHtml(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+        const safeDp = safeUrl(dp);
+        if (safeDp) return `<img src="${escapeHtml(safeDp)}" alt="${escapeHtml(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
         const initials = (name || "U").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
         return `<span>${escapeHtml(initials)}</span>`;
       }
@@ -809,7 +881,6 @@
       const seatSync = { seats: [null, null, null], channel: null, channelName: "" };
       const presenceState = { peers: {}, channel: null, channelName: "", heartbeatTimer: null };
       const globalRoomsState = { remoteRooms: {}, heartbeatTimer: null };
-      const mapState = { viewers: [{ name: "Host", handle: state.user.handle || "@hrithik", label: "Room Host", coords: null }] };
 
       let pendingPulledUrl = "", lastDeletedPost = null, undoTimer = null, pendingRequestsList = [], userSearchTimer = null;
 
@@ -822,7 +893,8 @@
         document.getElementById("topUserName").textContent = state.user.name || "User";
         document.getElementById("topUserHandle").textContent = state.user.handle || "@user";
         document.getElementById("settingsGoogleLabel").textContent = authState.uid ? `Signed in (${authState.email || authState.phone || authState.uid.slice(0, 6)})` : "Local / Guest mode";
-        const avatarHtml = state.user.dp ? `<img src="${escapeHtml(state.user.dp)}" alt="dp" />` : escapeHtml(initials);
+        const safeDp = safeUrl(state.user.dp);
+        const avatarHtml = safeDp ? `<img src="${escapeHtml(safeDp)}" alt="dp" />` : escapeHtml(initials);
         document.getElementById("userAvatar").innerHTML = avatarHtml;
         document.getElementById("profileDpBtn").innerHTML = avatarHtml;
         document.getElementById("profileNameInput").value = state.user.name || "";
@@ -834,7 +906,10 @@
 
       function renderProfileGallery() {
         const grid = document.getElementById("profileGalleryGrid");
-        const items = state.user.gallery.map((src, i) => `<div class="p-gal-item" data-gal-idx="${i}" title="Tap to remove"><img src="${escapeHtml(src)}" alt="gallery" /></div>`).join("");
+        const items = state.user.gallery.map((src, i) => {
+          const s = safeUrl(src);
+          return s ? `<div class="p-gal-item" data-gal-idx="${i}" title="Tap to remove"><img src="${escapeHtml(s)}" alt="gallery" /></div>` : "";
+        }).join("");
         grid.innerHTML = items + `<div class="p-gal-item" id="addGalleryPhotoBtn">+</div>`;
         document.getElementById("addGalleryPhotoBtn").onclick = () => document.getElementById("galleryFileInput").click();
         grid.querySelectorAll("[data-gal-idx]").forEach(el => {
@@ -844,7 +919,8 @@
 
       function applyWallpaper() {
         const layer = document.getElementById("wallpaperLayer");
-        layer.style.backgroundImage = state.wallpaper ? `url("${state.wallpaper.replace(/"/g, "")}")` : "none";
+        const safeWall = safeUrl(state.wallpaper);
+        layer.style.backgroundImage = safeWall ? `url("${safeWall.replace(/"/g, "%22")}")` : "none";
         layer.style.opacity = (state.wallOpacity / 100).toFixed(2);
         document.getElementById("wallOpacityRange").value = state.wallOpacity;
       }
@@ -875,8 +951,9 @@
         grid.innerHTML = filtered.map(r => {
           const isLive = r.activeCount > 0;
           const subText = isLive ? `${r.appLabel} • ${r.memberNames.slice(0, 2).join(", ") || "In room"}` : `${r.appLabel} • Tap to join`;
+          const thumb = safeUrl(r.thumb);
           return `<div class="room-card ${r.isHost ? "host-card" : ""} ${isLive ? "live-room" : ""}" data-room-id="${escapeHtml(r.id)}">
-            ${r.thumb ? `<img class="room-thumb" src="${escapeHtml(r.thumb)}" alt="${escapeHtml(r.title)}" />` : `<div class="room-thumb-empty"></div>`}
+            ${thumb ? `<img class="room-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(r.title)}" />` : `<div class="room-thumb-empty"></div>`}
             <div class="room-overlay">
               <div class="room-top-row">
                 ${r.isHost ? `<span class="host-badge">Host</span>` : `<span class="app-badge-pill">${escapeHtml(r.appLabel)}</span>`}
@@ -903,7 +980,6 @@
         alert(`Invite भेजा गया: ${roomTitle} (Room Link कॉपी हो गया)`);
       }
 
-      // YouTube & GIF API helpers
       function extractYouTubeId(raw) {
         if (!raw) return "";
         const s = raw.trim();
@@ -927,7 +1003,7 @@
       function parseEmbedUrl(raw) {
         const trimmed = (raw || "").trim();
         if (!trimmed) return null;
-        if (isDirectVideoUrl(trimmed)) return { type: "video", src: trimmed };
+        if (isDirectVideoUrl(trimmed) && safeUrl(trimmed)) return { type: "video", src: trimmed };
         const ytId = extractYouTubeId(trimmed);
         if (ytId) return { type: "iframe", src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?enablejsapi=1&autoplay=${state.isPlaying ? 1 : 0}&playsinline=1&rel=0` };
         try { return { type: "not_youtube", url: new URL(/^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed).toString() }; } catch { return null; }
@@ -990,40 +1066,182 @@
         document.getElementById("ytSearchPanel").classList.remove("open");
       }
 
+      function formatIsoDuration(iso) {
+        if (!iso || typeof iso !== "string") return "";
+        const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+        if (!m) return "";
+        const h = Number(m[1] || 0), min = Number(m[2] || 0), s = Number(m[3] || 0);
+        if (h > 0) return `${h}:${String(min).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        return `${min}:${String(s).padStart(2, "0")}`;
+      }
+
+      const YT_HISTORY_KEY = "diritizzz_yt_history_v1";
+      let ytSuggestTimer = null;
+
+      function getYtHistory() {
+        try {
+          const arr = JSON.parse(storageGet(YT_HISTORY_KEY) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch { return []; }
+      }
+
+      function saveYtHistory(q) {
+        const clean = (q || "").trim();
+        if (!clean || /^https?:\/\//i.test(clean)) return;
+        const next = [clean, ...getYtHistory().filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+        storageSet(YT_HISTORY_KEY, JSON.stringify(next));
+      }
+
+      function fetchYouTubeSuggestionsJsonp(query) {
+        return new Promise((resolve) => {
+          const cbName = "__ytSuggestCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+          const script = document.createElement("script");
+          const timeout = setTimeout(() => { cleanup(); resolve([]); }, 2200);
+          function cleanup() {
+            clearTimeout(timeout);
+            try { delete window[cbName]; } catch {}
+            script.remove();
+          }
+          window[cbName] = (payload) => {
+            cleanup();
+            const list = Array.isArray(payload?.[1]) ? payload[1].map(item => Array.isArray(item) ? item[0] : item).filter(Boolean) : [];
+            resolve(list.slice(0, 7));
+          };
+          script.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(query)}&callback=${cbName}`;
+          script.onerror = () => { cleanup(); resolve([]); };
+          document.body.appendChild(script);
+        });
+      }
+
+      function renderYtSuggestions(items, query) {
+        const box = document.getElementById("ytSuggestBox");
+        if (!box) return;
+        const cleanQ = (query || "").trim().toLowerCase();
+        const historyMatches = getYtHistory().filter(h => !cleanQ || h.toLowerCase().includes(cleanQ));
+        const fallbackSongs = [
+          "hindi song", "hindi sad song", "romantic hindi songs", "bollywood dance songs",
+          "arijit singh new song", "lofi hindi songs", "punjabi song", "bhojpuri song"
+        ].filter(s => !cleanQ || s.includes(cleanQ));
+
+        const merged = Array.from(new Set([...(items || []), ...historyMatches, ...fallbackSongs])).slice(0, 7);
+        if (!merged.length && !cleanQ) { box.classList.remove("open"); box.innerHTML = ""; return; }
+
+        box.innerHTML = merged.map(text => `
+          <div class="yt-suggest-item" role="option" data-suggest-q="${escapeHtml(text)}">
+            <span>🔍 ${escapeHtml(text)}</span>
+            <span style="font-size:10px;color:var(--muted);">Search</span>
+          </div>
+        `).join("");
+        box.classList.add("open");
+        box.querySelectorAll("[data-suggest-q]").forEach(el => {
+          el.onclick = () => {
+            const chosen = el.dataset.suggestQ;
+            document.getElementById("roomYtSearchInput").value = chosen;
+            box.classList.remove("open");
+            runRoomYouTubeSearch();
+          };
+        });
+      }
+
+      async function handleYtTypeSuggest() {
+        const inp = document.getElementById("roomYtSearchInput");
+        const q = (inp?.value || "").trim();
+        if (!q || /^https?:\/\//i.test(q)) {
+          renderYtSuggestions([], q);
+          return;
+        }
+        const liveItems = await fetchYouTubeSuggestionsJsonp(q);
+        renderYtSuggestions(liveItems, q);
+      }
+
       async function runRoomYouTubeSearch() {
         const q = document.getElementById("roomYtSearchInput").value.trim();
         const status = document.getElementById("roomYtStatus"), grid = document.getElementById("roomYtResults");
+        const suggestBox = document.getElementById("ytSuggestBox");
         if (!q) return;
-        const key = (localStorage.getItem(YT_KEY_STORAGE) || "").trim();
-        status.textContent = "Searching YouTube..."; grid.innerHTML = "";
+        saveYtHistory(q);
+        if (suggestBox) suggestBox.classList.remove("open");
+        const key = (storageGet(YT_KEY_STORAGE) || DEFAULT_YT_KEY).trim();
+        status.textContent = "YouTube पर सर्च हो रहा है..."; grid.innerHTML = "";
+
         const directId = extractYouTubeId(q);
-        if (directId) { status.textContent = "Direct YouTube video मिला — चल रहा है।"; playYouTubeIdInRoom(directId); return; }
+        if (directId) {
+          status.textContent = "YouTube लिंक पहचाना गया — वीडियो चल रहा है।";
+          playYouTubeIdInRoom(directId);
+          return;
+        }
+
         if (key) {
           try {
-            const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
+            const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
             const data = await res.json();
             if (res.ok && !data.error && Array.isArray(data.items) && data.items.length) {
-              status.textContent = `${data.items.length} results — Play Here दबाएं:`;
+              const vids = data.items.map(item => item.id?.videoId).filter(Boolean);
+              let detailsMap = {};
+              if (vids.length) {
+                try {
+                  const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics&id=${encodeURIComponent(vids.join(","))}&key=${encodeURIComponent(key)}`);
+                  const vData = await vRes.json();
+                  if (vRes.ok && Array.isArray(vData.items)) {
+                    vData.items.forEach(d => {
+                      detailsMap[d.id] = {
+                        duration: formatIsoDuration(d.contentDetails?.duration || ""),
+                        views: d.statistics?.viewCount ? Number(d.statistics.viewCount).toLocaleString() + " views" : ""
+                      };
+                    });
+                  }
+                } catch {}
+              }
+
+              status.textContent = `${data.items.length} वीडियो मिले — Play, Watch या Copy करें:`;
               grid.innerHTML = data.items.map(item => {
-                const vid = item.id?.videoId || "", title = item.snippet?.title || "Video", channel = item.snippet?.channelTitle || "";
-                const thumb = item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || "";
-                return `<div class="yt-result-card"><img src="${escapeHtml(thumb)}" alt="${escapeHtml(title)}" /><div class="yt-result-body"><div class="yt-result-title">${escapeHtml(title)}</div><div class="yt-result-sub">${escapeHtml(channel)}</div><button class="btn" style="padding:4px 6px;font-size:10px;margin-top:auto;" type="button" data-play-vid="${escapeHtml(vid)}">Play Here</button></div></div>`;
+                const vid = item.id?.videoId || "";
+                const title = item.snippet?.title || "Video";
+                const channel = item.snippet?.channelTitle || "";
+                const thumb = safeUrl(item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || "");
+                const meta = detailsMap[vid] || {};
+                const metaLine = [channel, meta.duration, meta.views].filter(Boolean).join(" • ");
+                const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`;
+                return `<div class="yt-result-card">
+                  <img src="${escapeHtml(thumb)}" alt="${escapeHtml(title)}" />
+                  <div class="yt-result-body">
+                    <div class="yt-result-title">${escapeHtml(title)}</div>
+                    <div class="yt-result-sub">${escapeHtml(metaLine)}</div>
+                    <div style="display:flex;gap:4px;margin-top:auto;flex-wrap:wrap;">
+                      <button class="btn" style="flex:1;padding:4px 6px;font-size:10px;" type="button" data-play-vid="${escapeHtml(vid)}">Play Here</button>
+                      <a class="btn secondary" style="padding:4px 6px;font-size:10px;text-decoration:none;" href="${escapeHtml(watchUrl)}" target="_blank" rel="noopener noreferrer">YT</a>
+                      <button class="btn secondary" style="padding:4px 6px;font-size:10px;" type="button" data-copy-yt="${escapeHtml(watchUrl)}">Copy</button>
+                    </div>
+                  </div>
+                </div>`;
               }).join("");
-              grid.querySelectorAll("[data-play-vid]").forEach(btn => { btn.onclick = () => playYouTubeIdInRoom(btn.dataset.playVid); });
+              grid.querySelectorAll("[data-play-vid]").forEach(btn => {
+                btn.onclick = () => playYouTubeIdInRoom(btn.dataset.playVid);
+              });
+              grid.querySelectorAll("[data-copy-yt]").forEach(btn => {
+                btn.onclick = () => {
+                  navigator.clipboard?.writeText(btn.dataset.copyYt).catch(() => {});
+                  status.textContent = "YouTube लिंक कॉपी हो गया।";
+                };
+              });
               return;
             }
-            if (data.error) status.textContent = `API Error (${data.error.message || res.status}) — Fallback player.`;
-          } catch { status.textContent = "Network/API issue — Fallback player."; }
-        } else { status.textContent = "API Key नहीं है — In-Room Search Player."; }
+            if (data.error) status.textContent = `YouTube API (${data.error.message || res.status}) — Fallback player चल रहा है।`;
+          } catch {
+            status.textContent = "Network/API issue — Fallback player चल रहा है।";
+          }
+        } else {
+          status.textContent = "API Key नहीं है — In-Room Search Player।";
+        }
         document.getElementById("playerBox").innerHTML = `<iframe id="roomYtIframe" src="https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(q)}&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
       }
 
       function promptKey(storageKey, label, statusId) {
-        const current = localStorage.getItem(storageKey) || "";
+        const current = storageGet(storageKey);
         const entered = prompt(`${label} डालें:`, current);
         if (entered === null) return;
         const clean = entered.trim();
-        if (clean) localStorage.setItem(storageKey, clean); else localStorage.removeItem(storageKey);
+        if (clean) storageSet(storageKey, clean); else storageRemove(storageKey);
         const st = document.getElementById(statusId);
         if (st) st.textContent = clean ? `${label} saved.` : `${label} cleared.`;
       }
@@ -1031,20 +1249,26 @@
       async function searchGifs(query = "") {
         const grid = document.getElementById("gifResultsGrid");
         const status = document.getElementById("gifStatusText");
-        const key = (localStorage.getItem(GIF_KEY_STORAGE) || "").trim();
+        const cleanQ = (query || "").trim();
+        if (/^https?:\/\//i.test(cleanQ) && safeUrl(cleanQ)) {
+          status.textContent = "Direct GIF लिंक भेजा जा रहा है...";
+          sendRoomGif(cleanQ);
+          return;
+        }
+        const key = (storageGet(GIF_KEY_STORAGE) || DEFAULT_GIF_KEY).trim();
         let urls = CURATED_GIFS;
 
         if (key) {
-          status.textContent = "Searching GIPHY...";
+          status.textContent = cleanQ ? `"${cleanQ}" के लिए GIPHY सर्च हो रहा है...` : "Trending GIPHY लोड हो रहे हैं...";
           try {
-            const endpoint = query
-              ? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(key)}&q=${encodeURIComponent(query)}&limit=9&rating=pg-13`
-              : `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(key)}&limit=9&rating=pg-13`;
+            const endpoint = cleanQ
+              ? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(key)}&q=${encodeURIComponent(cleanQ)}&limit=12&rating=pg-13`
+              : `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(key)}&limit=12&rating=pg-13`;
             const res = await fetch(endpoint);
             const data = await res.json();
             if (res.ok && Array.isArray(data.data) && data.data.length) {
-              urls = data.data.map(g => g.images?.fixed_height_small?.url || g.images?.downsized_medium?.url).filter(Boolean);
-              status.textContent = `GIPHY results (${urls.length})`;
+              urls = data.data.map(g => safeUrl(g.images?.fixed_height_small?.url || g.images?.downsized_medium?.url)).filter(Boolean);
+              status.textContent = `GIPHY live results (${urls.length}) — tap to send`;
             } else {
               status.textContent = "GIPHY fallback — curated GIFs.";
             }
@@ -1052,9 +1276,10 @@
             status.textContent = "Offline/CORS fallback — curated GIFs.";
           }
         } else {
-          status.textContent = "No GIF API key set — using curated GIFs (set separate GIPHY key anytime).";
+          status.textContent = "No GIF API key set — using curated GIFs.";
         }
 
+        if (!urls.length) urls = CURATED_GIFS;
         grid.innerHTML = urls.map(u => `<img class="gif-tile" src="${escapeHtml(u)}" alt="GIF" data-gif-url="${escapeHtml(u)}" />`).join("");
         grid.querySelectorAll(".gif-tile").forEach(img => {
           img.onerror = () => { img.onerror = null; img.src = GIF_FALLBACK_SVG; };
@@ -1065,7 +1290,7 @@
       function sendRoomGif(gifUrl) {
         const roomId = state.activeRoomId || "personal-room";
         const msgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        const gifObj = { id: msgId, ownerId: voiceEngine.clientId, author: state.user.name || "You", text: "", gif: gifUrl || GIF_FALLBACK_SVG, ts: Date.now() };
+        const gifObj = { id: msgId, ownerId: voiceEngine.clientId, author: state.user.name || "You", text: "", gif: safeUrl(gifUrl) || GIF_FALLBACK_SVG, ts: Date.now() };
         state.roomMessages[roomId] = state.roomMessages[roomId] || [];
         state.roomMessages[roomId].push(gifObj);
         saveState(); renderRoomChat();
@@ -1096,16 +1321,17 @@
         } catch { return false; }
       }
 
-      // Room Chat
       function renderRoomChat() {
         const list = document.getElementById("roomChatList");
         const msgs = state.roomMessages[state.activeRoomId] || [];
         if (!msgs.length) { list.innerHTML = `<div style="color:#9a9ab0;font-size:12px;text-align:center;margin-top:10px;">No messages yet. Say hi!</div>`; return; }
         list.innerHTML = msgs.map((m, idx) => {
-          const gifHtml = m.gif ? `<img class="chat-gif" src="${escapeHtml(m.gif)}" alt="GIF" />` : "";
+          const safeGif = safeUrl(m.gif);
+          const gifHtml = safeGif ? `<img class="chat-gif" src="${escapeHtml(safeGif)}" alt="GIF" />` : "";
           const msgId = m.id || ("idx_" + idx);
           return `<div class="room-msg"><div style="min-width:0;flex:1;"><strong>${escapeHtml(m.author)}:</strong>${escapeHtml(m.text || "")}${gifHtml}</div><button class="btn danger xs" type="button" data-del-msg="${escapeHtml(msgId)}" data-del-idx="${idx}" title="Delete">✕</button></div>`;
         }).join("");
+        list.querySelectorAll(".chat-gif").forEach(img => { img.onerror = () => { img.onerror = null; img.src = GIF_FALLBACK_SVG; }; });
         list.querySelectorAll("[data-del-msg]").forEach(btn => { btn.onclick = () => deleteRoomChatMsg(btn.dataset.delMsg, Number(btn.dataset.delIdx)); });
         list.scrollTop = list.scrollHeight;
       }
@@ -1117,6 +1343,7 @@
         const target = msgs.find(m => m.id === msgId) || msgs[idx];
         const realId = target?.id || msgId;
         state.roomMessages[roomId] = msgs.filter((m, i) => (m.id ? m.id !== realId : i !== idx));
+        fbSync.lastChatSig = "";
         saveState(); renderRoomChat();
         if (fbSync.enabled && realId && !realId.startsWith("idx_")) {
           fetch(fbRoomPath(voiceEngine.roomCode || roomId, `chat/${encodeURIComponent(realId)}`), { method: "DELETE" }).catch(() => {});
@@ -1124,7 +1351,6 @@
         }
       }
 
-      // Seats & Voice
       function getSeatChannel(roomCode) {
         const code = roomCode || state.activeRoomId || "personal-room";
         if (!("BroadcastChannel" in window)) return null;
@@ -1197,7 +1423,7 @@
         await ensureLocalMic();
         voiceEngine.localStream?.getAudioTracks().forEach(t => { t.enabled = true; });
         if (!voiceEngine.peers.size) await joinRoomVoice(true);
-        seatSync.seats[chosenIdx] = { clientId: voiceEngine.clientId, name: state.user.name || "You", handle: state.user.handle || "@user", dp: state.user.dp && state.user.dp.length < 40000 ? state.user.dp : "" };
+        seatSync.seats[chosenIdx] = { clientId: voiceEngine.clientId, name: state.user.name || "You", handle: state.user.handle || "@user", dp: state.user.dp && state.user.dp.length < 40000 ? safeUrl(state.user.dp) : "" };
         setVoiceStatus(`Seat ${chosenIdx + 1} open for ${state.user.name || "You"} — Mic ON.`);
         renderSeatsUI(); broadcastSeatsState();
       }
@@ -1395,20 +1621,21 @@
       }
 
       function openRoom(roomId) {
-        state.activeRoomId = roomId; voiceEngine.roomCode = roomId;
-        const room = state.rooms.find(r => r.id === roomId) || state.rooms[0];
+        const targetId = roomId || "personal-room";
+        state.activeRoomId = targetId; voiceEngine.roomCode = targetId;
+        const room = state.rooms.find(r => r.id === targetId) || state.rooms[0] || { id: "personal-room", title: "My Personal Room", isHost: true, mode: "youtube" };
         document.getElementById("stageRoomTitle").textContent = room.title;
         document.getElementById("stageHostTag").style.display = room.isHost ? "inline-block" : "none";
-        document.getElementById("voiceRoomCodeInput").value = roomId;
+        document.getElementById("voiceRoomCodeInput").value = targetId;
         fbSync.lastSeatsJson = ""; fbSync.lastPlaybackJson = ""; fbSync.lastChatSig = "";
-        attachRoomSdkListeners(roomId); renderLiveViewers();
-        getSeatChannel(roomId)?.postMessage({ type: "request_seats" });
+        attachRoomSdkListeners(targetId); renderLiveViewers();
+        getSeatChannel(targetId)?.postMessage({ type: "request_seats" });
         renderSeatsUI();
         document.getElementById("roomStage").classList.add("open");
         startPresenceHeartbeat(); publishGlobalRoomPresence();
 
         const ytPanel = document.getElementById("ytSearchPanel");
-        if (room.mode === "youtube" || roomId === "room_youtube") { ytPanel.classList.add("open"); renderPlayer(state.currentLink); }
+        if (room.mode === "youtube" || targetId === "room_youtube") { ytPanel.classList.add("open"); renderPlayer(state.currentLink); }
         else if (room.mode === "netflix" || room.mode === "hotstar") {
           ytPanel.classList.remove("open");
           const appName = room.mode === "netflix" ? "Netflix" : "Jio Hotstar", appUrl = room.mode === "netflix" ? "https://www.netflix.com" : "https://www.hotstar.com";
@@ -1418,14 +1645,16 @@
         updateRoomSyncUI(); renderRoomChat();
       }
 
-      // Posts, Inbox, DM, Directory (compact & clean)
       const isOwnPost = (p) => Boolean(p.isOwn) || (authState.uid && p.authorUid === authState.uid) || (state.user.handle && (p.handle || "").toLowerCase() === state.user.handle.toLowerCase());
 
       function renderPosts(filter = "") {
         const q = (filter || "").trim().toLowerCase(), feed = document.getElementById("postsFeed");
         const list = state.posts.filter(p => !q || (p.text || "").toLowerCase().includes(q) || (p.handle || "").toLowerCase().includes(q) || (p.author || "").toLowerCase().includes(q));
         const undoBanner = lastDeletedPost ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;margin-bottom:10px;border-radius:12px;background:rgba(20,20,33,0.92);color:#fff;font-size:12px;"><span>पोस्ट डिलीट हो गई।</span><button class="btn sm" id="undoDeletePostBtn" type="button">Undo</button></div>` : "";
-        feed.innerHTML = undoBanner + (list.length ? list.map(p => `<div class="post-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;"><div><strong>${escapeHtml(p.author)}</strong>${isOwnPost(p) ? `<span style="background:#eef2ff;color:#3b5bdb;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:4px;">Your Post</span>` : ""}<span style="color:#6b7280;font-size:11px;">${escapeHtml(p.handle || "")} • ${escapeHtml(p.time || "")}</span></div><button class="btn danger sm" type="button" data-del-post="${escapeHtml(p.id)}">Delete</button></div>${p.media ? `<img class="post-media" src="${escapeHtml(p.media)}" alt="post media" />` : ""}<div style="margin:6px 0;">${escapeHtml(p.text)}</div><span class="topic-chip">${escapeHtml(p.topic || "# Today's Mood")}</span></div>`).join("") : `<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">कोई पोस्ट नहीं है।</div>`);
+        feed.innerHTML = undoBanner + (list.length ? list.map(p => {
+          const media = safeUrl(p.media);
+          return `<div class="post-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;"><div><strong>${escapeHtml(p.author)}</strong>${isOwnPost(p) ? `<span style="background:#eef2ff;color:#3b5bdb;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:4px;">Your Post</span>` : ""}<span style="color:#6b7280;font-size:11px;">${escapeHtml(p.handle || "")} • ${escapeHtml(p.time || "")}</span></div><button class="btn danger sm" type="button" data-del-post="${escapeHtml(p.id)}">Delete</button></div>${media ? `<img class="post-media" src="${escapeHtml(media)}" alt="post media" />` : ""}<div style="margin:6px 0;">${escapeHtml(p.text)}</div><span class="topic-chip">${escapeHtml(p.topic || "# Today's Mood")}</span></div>`;
+        }).join("") : `<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">कोई पोस्ट नहीं है।</div>`);
         const undoBtn = document.getElementById("undoDeletePostBtn"); if (undoBtn) undoBtn.onclick = undoDeletePost;
         feed.querySelectorAll("[data-del-post]").forEach(btn => { btn.onclick = () => deletePost(btn.dataset.delPost); });
       }
@@ -1573,7 +1802,7 @@
       function renderLauncher() {
         const grid = document.getElementById("launcherGrid");
         grid.innerHTML = state.apps.map(a => `<button class="app-tile" type="button" data-app-url="${escapeHtml(a.url)}"><span class="app-badge">${escapeHtml(a.tag)}</span><span>${escapeHtml(a.name)}</span></button>`).join("");
-        grid.querySelectorAll("[data-app-url]").forEach(btn => { btn.onclick = () => { state.currentLink = btn.dataset.appUrl; document.getElementById("roomLinkInput").value = state.currentLink; saveState(); document.getElementById("launcherOverlay").classList.remove("open"); openRoom(state.rooms[0].id); }; });
+        grid.querySelectorAll("[data-app-url]").forEach(btn => { btn.onclick = () => { state.currentLink = btn.dataset.appUrl; document.getElementById("roomLinkInput").value = state.currentLink; saveState(); document.getElementById("launcherOverlay").classList.remove("open"); openRoom((state.rooms[0] && state.rooms[0].id) || "personal-room"); }; });
       }
 
       function setRoomThumb(url) { const room = state.rooms.find(r => r.id === state.activeRoomId) || state.rooms[0]; room.thumb = url; state.wallpaper = url; saveState(); applyWallpaper(); renderRooms(document.getElementById("globalSearchInput").value); renderPresetThumbs(); }
@@ -1588,20 +1817,28 @@
         document.getElementById("authTabEmailBtn").onclick = () => { document.getElementById("authTabEmailBtn").classList.add("active"); document.getElementById("authTabPhoneBtn").classList.remove("active"); document.getElementById("authEmailPanel").style.display = "flex"; document.getElementById("authPhonePanel").style.display = "none"; };
         document.getElementById("authTabPhoneBtn").onclick = () => { document.getElementById("authTabPhoneBtn").classList.add("active"); document.getElementById("authTabEmailBtn").classList.remove("active"); document.getElementById("authEmailPanel").style.display = "none"; document.getElementById("authPhonePanel").style.display = "flex"; };
         document.getElementById("authGuestBtn").onclick = () => { authState.guestMode = true; ensureUserId(); document.getElementById("authGate").classList.add("hidden"); applyUserUI(); };
-        document.getElementById("authEmailLoginBtn").onclick = async () => { try { await fbAuth.signInWithEmailAndPassword(document.getElementById("authEmailInput").value.trim(), document.getElementById("authPassInput").value); setAuthMsg(""); } catch (e) { setAuthMsg(e.message || "Sign in failed."); } };
+        document.getElementById("authEmailLoginBtn").onclick = async () => {
+          if (!fbAuth) return setAuthMsg("Firebase Auth ready nahi hai — Offline Mode use karein.");
+          try { await fbAuth.signInWithEmailAndPassword(document.getElementById("authEmailInput").value.trim(), document.getElementById("authPassInput").value); setAuthMsg(""); } catch (e) { setAuthMsg(e.message || "Sign in failed."); }
+        };
         document.getElementById("authEmailSignupBtn").onclick = async () => {
           const name = document.getElementById("authNameInput").value.trim(), handle = document.getElementById("authHandleInput").value.trim();
           if (name) state.user.name = name; if (handle) state.user.handle = handle.startsWith("@") ? handle : "@" + handle;
+          if (!fbAuth) return setAuthMsg("Firebase Auth ready nahi hai — Offline Mode use karein.");
           try { const cred = await fbAuth.createUserWithEmailAndPassword(document.getElementById("authEmailInput").value.trim(), document.getElementById("authPassInput").value); if (name) await cred.user.updateProfile({ displayName: name }); setAuthMsg(""); } catch (e) { setAuthMsg(e.message || "Signup failed."); }
         };
         document.getElementById("authSendOtpBtn").onclick = async () => {
+          if (!fbAuth) return setAuthMsg("Firebase Auth ready nahi hai.");
           try {
             if (!window.recaptchaVerifier) window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
             phoneConfirmResult = await fbAuth.signInWithPhoneNumber(document.getElementById("authPhoneInput").value.trim(), window.recaptchaVerifier);
             setAuthMsg("OTP भेज दिया गया है।");
           } catch (e) { setAuthMsg(e.message || "OTP failed."); }
         };
-        document.getElementById("authVerifyOtpBtn").onclick = async () => { try { await phoneConfirmResult.confirm(document.getElementById("authOtpInput").value.trim()); setAuthMsg(""); } catch (e) { setAuthMsg(e.message || "Invalid OTP."); } };
+        document.getElementById("authVerifyOtpBtn").onclick = async () => {
+          if (!phoneConfirmResult) return setAuthMsg("Pehle OTP send karein.");
+          try { await phoneConfirmResult.confirm(document.getElementById("authOtpInput").value.trim()); setAuthMsg(""); } catch (e) { setAuthMsg(e.message || "Invalid OTP."); }
+        };
         document.getElementById("signOutBtn").onclick = async () => { authState.guestMode = false; await fbAuth?.signOut().catch(() => {}); document.getElementById("inboxScreen").classList.remove("open"); document.getElementById("authGate").classList.remove("hidden"); };
 
         document.getElementById("openProfileTopBtn").onclick = () => openProfile(false);
@@ -1664,13 +1901,40 @@
         document.getElementById("toggleYtSearchBtn").onclick = () => document.getElementById("ytSearchPanel").classList.toggle("open");
         document.getElementById("openYtKeyBtn").onclick = () => promptKey(YT_KEY_STORAGE, "YouTube Data API v3 Key", "roomYtStatus");
         document.getElementById("roomYtSearchBtn").onclick = runRoomYouTubeSearch;
-        document.getElementById("roomYtSearchInput").addEventListener("keydown", e => { if (e.key === "Enter") runRoomYouTubeSearch(); });
+        const ytInputEl = document.getElementById("roomYtSearchInput");
+        ytInputEl.addEventListener("input", () => {
+          clearTimeout(ytSuggestTimer);
+          ytSuggestTimer = setTimeout(handleYtTypeSuggest, 180);
+        });
+        ytInputEl.addEventListener("focus", () => {
+          clearTimeout(ytSuggestTimer);
+          ytSuggestTimer = setTimeout(handleYtTypeSuggest, 80);
+        });
+        ytInputEl.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            document.getElementById("ytSuggestBox")?.classList.remove("open");
+            runRoomYouTubeSearch();
+          }
+        });
+        document.querySelectorAll("[data-yt-chip]").forEach(chip => {
+          chip.onclick = () => {
+            ytInputEl.value = chip.dataset.ytChip;
+            document.getElementById("ytSuggestBox")?.classList.remove("open");
+            runRoomYouTubeSearch();
+          };
+        });
+        document.querySelectorAll("[data-gif-chip]").forEach(chip => {
+          chip.onclick = () => {
+            const gifInp = document.getElementById("gifSearchInput");
+            gifInp.value = chip.dataset.gifChip;
+            searchGifs(chip.dataset.gifChip);
+          };
+        });
         document.getElementById("playLinkBtn").onclick = () => { state.currentLink = document.getElementById("roomLinkInput").value.trim(); state.isPlaying = true; saveState(); renderPlayer(state.currentLink); updateRoomSyncUI(); pushPlaybackToFirebase(); };
         document.getElementById("openExternalBtn").onclick = () => window.open(document.getElementById("roomLinkInput").value.trim() || "https://www.google.com", "_blank", "noopener,noreferrer");
         document.getElementById("pullClipBtn").onclick = () => pullFromClipboard(true);
         document.getElementById("pullNoticePlayBtn").onclick = () => { document.getElementById("pullNotice").classList.remove("open"); if (pendingPulledUrl) pullVideoIntoRoom(pendingPulledUrl, true); };
 
-        // Room Chat + GIF Picker
         const sendRoomChat = () => {
           const inp = document.getElementById("roomChatInput"), txt = inp.value.trim(); if (!txt) return;
           const roomId = state.activeRoomId || "personal-room", msgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
@@ -1694,12 +1958,11 @@
         document.getElementById("gifSearchInput").addEventListener("keydown", e => { if (e.key === "Enter") searchGifs(e.target.value.trim()); });
         document.getElementById("openGifKeyBtn").onclick = () => promptKey(GIF_KEY_STORAGE, "GIPHY API Key", "gifStatusText");
 
-        // Wallpaper sheet & Launcher & DM & Posts
         document.getElementById("openThumbSheetTopBtn").onclick = openThumbSheet;
         document.getElementById("openThumbSheetRoomBtn").onclick = openThumbSheet;
         document.getElementById("settingsChangeWallBtn").onclick = openThumbSheet;
         document.getElementById("closeThumbSheetBtn").onclick = () => document.getElementById("thumbSheet").classList.remove("open");
-        document.getElementById("applyCustomThumbBtn").onclick = () => { const u = document.getElementById("customThumbInput").value.trim(); if (u) setRoomThumb(u); };
+        document.getElementById("applyCustomThumbBtn").onclick = () => { const u = safeUrl(document.getElementById("customThumbInput").value.trim()); if (u) setRoomThumb(u); else document.getElementById("wallFeedback").textContent = "Valid http(s) image URL डालें।"; };
         document.getElementById("clearThumbBtn").onclick = () => setRoomThumb("");
         document.getElementById("uploadWallFileBtn").onclick = () => document.getElementById("wallFileInput").click();
         document.getElementById("wallFileInput").onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => setRoomThumb(r.result); r.readAsDataURL(f); };
@@ -1725,7 +1988,7 @@
         const openPicker = () => { renderPicker(); document.getElementById("pickerScreen").classList.add("open"); };
         document.getElementById("openPickerBtn").onclick = openPicker; document.getElementById("toolbarGalleryBtn").onclick = openPicker;
         document.getElementById("closePickerBtn").onclick = () => document.getElementById("pickerScreen").classList.remove("open");
-        document.getElementById("confirmPickerBtn").onclick = () => { document.getElementById("pickerScreen").classList.remove("open"); document.getElementById("selectedMediaPreview").innerHTML = state.pickedMedia.map(u => `<img src="${escapeHtml(u)}" style="width:68px;height:68px;border-radius:8px;object-fit:cover;" />`).join(""); };
+        document.getElementById("confirmPickerBtn").onclick = () => { document.getElementById("pickerScreen").classList.remove("open"); document.getElementById("selectedMediaPreview").innerHTML = state.pickedMedia.map(u => `<img src="${escapeHtml(safeUrl(u))}" style="width:68px;height:68px;border-radius:8px;object-fit:cover;" />`).join(""); };
         document.getElementById("insertHashBtn").onclick = () => { document.getElementById("postTextInput").value += " #"; };
         document.getElementById("insertAtBtn").onclick = () => { document.getElementById("postTextInput").value += " @"; };
         document.getElementById("publishPostBtn").onclick = async () => {
@@ -1738,6 +2001,11 @@
 
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pullFromClipboard(false); });
         window.addEventListener("focus", () => pullFromClipboard(false));
+        window.addEventListener("beforeunload", () => {
+          try {
+            getPresenceChannel(voiceEngine.roomCode || state.activeRoomId)?.postMessage({ type: "presence_leave", clientId: voiceEngine.clientId });
+          } catch {}
+        });
       }
 
       try { const invitedRoom = new URLSearchParams(location.search).get("room"); if (invitedRoom) { state.activeRoomId = invitedRoom; saveState(); } } catch {}
@@ -1745,10 +2013,10 @@
       window.DiritizzzConfig = {
         firebaseApiKey: FIREBASE_CONFIG.apiKey,
         firebaseDatabaseUrl: FIREBASE_CONFIG.databaseURL,
-        getYouTubeApiKey: () => localStorage.getItem(YT_KEY_STORAGE) || "",
-        setYouTubeApiKey: k => k?.trim() ? localStorage.setItem(YT_KEY_STORAGE, k.trim()) : localStorage.removeItem(YT_KEY_STORAGE),
-        getGifApiKey: () => localStorage.getItem(GIF_KEY_STORAGE) || "",
-        setGifApiKey: k => k?.trim() ? localStorage.setItem(GIF_KEY_STORAGE, k.trim()) : localStorage.removeItem(GIF_KEY_STORAGE)
+        getYouTubeApiKey: () => storageGet(YT_KEY_STORAGE),
+        setYouTubeApiKey: k => k?.trim() ? storageSet(YT_KEY_STORAGE, k.trim()) : storageRemove(YT_KEY_STORAGE),
+        getGifApiKey: () => storageGet(GIF_KEY_STORAGE),
+        setGifApiKey: k => k?.trim() ? storageSet(GIF_KEY_STORAGE, k.trim()) : storageRemove(GIF_KEY_STORAGE)
       };
 
       bindEvents(); ensureAppRoomsInState(); applyUserUI(); applyWallpaper(); renderRooms(); renderPosts(); initFirebaseSdk();
