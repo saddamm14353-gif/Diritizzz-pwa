@@ -8,19 +8,19 @@
   <style>
     :root {
       --bg: #0b0b12;
-      --surface: rgba(20, 20, 33, 0.52);
-      --surface-2: rgba(34, 34, 54, 0.62);
+      --surface: rgba(20, 20, 33, 0.56);
+      --surface-2: rgba(34, 34, 54, 0.68);
       --text: #f4f4f8;
       --muted: #b4b4c8;
       --accent: #6c5ce7;
       --accent-2: #00b894;
       --blue: #2d88ff;
+      --danger: #ff4d6d;
       --border: rgba(255,255,255,0.14);
-      --light-bg: rgba(246, 247, 251, 0.92);
-      --light-card: rgba(255, 255, 255, 0.84);
+      --light-bg: rgba(246, 247, 251, 0.94);
+      --light-card: rgba(255, 255, 255, 0.88);
       --light-text: #14151a;
       --light-muted: #676b78;
-      --wall-url: none;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -40,17 +40,17 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
-      background-image: var(--wall-url);
       background-size: cover;
       background-position: center;
-      opacity: 0.24;
+      opacity: 0.28;
       filter: saturate(1.1) contrast(1.05);
+      transition: opacity 0.15s ease;
     }
     .wallpaper-layer::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(11,11,18,0.58) 0%, rgba(11,11,18,0.78) 100%);
+      background: linear-gradient(180deg, rgba(11,11,18,0.52) 0%, rgba(11,11,18,0.78) 100%);
     }
 
     .app {
@@ -72,22 +72,20 @@
       align-items: center;
       justify-content: space-between;
       padding: 12px 14px;
-      background: rgba(11, 11, 18, 0.45);
+      background: rgba(11, 11, 18, 0.48);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .avatar {
       width: 38px; height: 38px; border-radius: 50%;
       object-fit: cover; background: var(--surface-2); border: 1.5px solid rgba(255,255,255,0.22);
       display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
       overflow: hidden; flex-shrink: 0;
     }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-title { font-weight: 700; font-size: 17px; line-height: 1.1; }
-    .api-pill {
-      display: inline-block; margin-top: 3px; font-size: 11px; color: var(--muted);
-      background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 999px;
-    }
+    .brand-handle { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .icon-btn {
       width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
@@ -95,17 +93,25 @@
       cursor: pointer; font-size: 16px; backdrop-filter: blur(10px);
     }
 
+    /* Search Bar */
+    .search-wrap { padding: 10px 14px 4px; }
+    .search-input {
+      width: 100%; padding: 10px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 13px; outline: none; backdrop-filter: blur(10px);
+    }
+
     /* Tabs */
     .seg-tabs {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      padding: 10px 14px 4px;
+      padding: 8px 14px 4px;
     }
     .seg-btn {
       padding: 10px; border-radius: 12px; border: 1px solid var(--border);
       background: var(--surface); color: var(--muted); font-weight: 600; cursor: pointer;
       backdrop-filter: blur(10px);
     }
-    .seg-btn.active { background: rgba(108,92,231,0.28); color: var(--text); border-color: rgba(108,92,231,0.75); }
+    .seg-btn.active { background: rgba(108,92,231,0.32); color: var(--text); border-color: rgba(108,92,231,0.8); }
 
     /* Room Cards with Transparent Thumbnails */
     .section { padding: 10px 14px; }
@@ -113,17 +119,17 @@
     .rooms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .room-card {
       position: relative; border-radius: 16px; overflow: hidden;
-      background: rgba(20, 20, 33, 0.34); border: 1px solid var(--border); cursor: pointer;
+      background: rgba(20, 20, 33, 0.36); border: 1px solid var(--border); cursor: pointer;
       aspect-ratio: 16 / 10; backdrop-filter: blur(10px);
     }
     .room-card.host-card {
       grid-column: 1 / -1;
       aspect-ratio: 16 / 8;
-      border-color: rgba(108,92,231,0.75);
+      border-color: rgba(108,92,231,0.8);
     }
     .room-thumb {
       width: 100%; height: 100%; object-fit: cover; display: block;
-      opacity: 0.42;
+      opacity: 0.45;
       mix-blend-mode: screen;
     }
     .room-thumb-empty {
@@ -132,17 +138,17 @@
     }
     .room-overlay {
       position: absolute; inset: 0;
-      background: linear-gradient(to top, rgba(9,9,16,0.68) 0%, rgba(9,9,16,0.12) 60%, rgba(9,9,16,0.22) 100%);
+      background: linear-gradient(to top, rgba(9,9,16,0.72) 0%, rgba(9,9,16,0.14) 60%, rgba(9,9,16,0.22) 100%);
       display: flex; flex-direction: column; justify-content: space-between; padding: 9px 10px;
     }
     .room-top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .host-badge {
-      background: rgba(108,92,231,0.88); color: #fff; font-size: 10px; font-weight: 700;
+      background: rgba(108,92,231,0.92); color: #fff; font-size: 10px; font-weight: 700;
       padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px;
     }
     .count-badge {
       font-size: 11px; font-weight: 700; color: #fff;
-      background: rgba(0,0,0,0.45); padding: 2px 7px; border-radius: 999px;
+      background: rgba(0,0,0,0.48); padding: 2px 7px; border-radius: 999px;
     }
     .count-badge:empty { display: none; }
     .room-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -151,58 +157,139 @@
     /* Room Active View */
     .room-stage {
       position: fixed; inset: 0; z-index: 50;
-      background: rgba(9, 9, 15, 0.78); backdrop-filter: blur(18px);
+      background: rgba(9, 9, 15, 0.86); backdrop-filter: blur(18px);
       display: none; flex-direction: column; max-width: 480px; margin: 0 auto;
     }
     .room-stage.open { display: flex; }
     .stage-header {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 10px 12px; border-bottom: 1px solid var(--border); background: rgba(16,16,26,0.65);
+      padding: 10px 12px; border-bottom: 1px solid var(--border); background: rgba(16,16,26,0.72);
     }
     .player-box {
-      position: relative; width: 100%; aspect-ratio: 16 / 9; background: rgba(0,0,0,0.55);
-      overflow: hidden; border-bottom: 1px solid var(--border);
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: rgba(0,0,0,0.58);
+      overflow: hidden; border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
     .player-box iframe, .player-box video { width: 100%; height: 100%; border: 0; display: block; }
     .link-bar {
-      display: flex; gap: 6px; padding: 8px 12px; background: rgba(18,18,29,0.65); border-bottom: 1px solid var(--border);
+      display: flex; gap: 6px; padding: 8px 12px; background: rgba(18,18,29,0.72); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
     .link-input {
       flex: 1; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 10px; padding: 8px 10px; font-size: 12px; outline: none;
+      border-radius: 10px; padding: 8px 10px; font-size: 12px; outline: none; min-width: 0;
     }
     .btn {
       border: 0; border-radius: 10px; padding: 8px 11px; font-weight: 600; font-size: 12px;
       cursor: pointer; background: var(--accent); color: #fff; white-space: nowrap;
     }
     .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: rgba(255,77,109,0.18); color: #ff6b81; border: 1px solid rgba(255,77,109,0.4); }
 
-    /* Mic Seat Toggle */
-    .seats-area { padding: 12px; flex: 1; overflow-y: auto; }
-    .seats-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    /* Mic Seat Toggle + Room Chat */
+    .seats-area { padding: 10px 12px 6px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+    .seats-row { display: flex; gap: 10px; align-items: center; }
     .seat-slot {
-      width: 68px; height: 82px; border-radius: 14px; border: 1px dashed rgba(255,255,255,0.25);
+      width: 64px; height: 74px; border-radius: 14px; border: 1px dashed rgba(255,255,255,0.25);
       background: rgba(255,255,255,0.04);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-size: 11px; color: var(--muted); transition: transform 0.22s ease, background 0.22s ease;
     }
     .seat-slot.active-seat {
-      transform: translateY(-10px);
+      transform: translateY(-8px);
       border: 1.5px solid var(--accent-2);
-      background: rgba(0, 184, 148, 0.2);
+      background: rgba(0, 184, 148, 0.22);
       color: #fff;
     }
     .mic-fab {
-      margin-top: 12px; width: 100%; padding: 11px; border-radius: 12px; border: 0;
-      font-weight: 700; cursor: pointer; background: var(--surface-2); color: var(--text);
+      margin-top: 8px; width: 100%; padding: 9px; border-radius: 12px; border: 0;
+      font-weight: 700; font-size: 13px; cursor: pointer; background: var(--surface-2); color: var(--text);
     }
     .mic-fab.on { background: var(--accent-2); color: #051611; }
+
+    .room-chat-list {
+      flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .room-msg {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 7px 10px; font-size: 13px;
+    }
+    .room-msg strong { color: #a29bfe; margin-right: 6px; }
+    .room-chat-bar {
+      display: flex; gap: 6px; padding: 8px 12px 14px;
+      background: rgba(14,14,22,0.9); border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+
+    /* Profile & Settings Modal (Rave-style Layout) */
+    .profile-screen {
+      position: fixed; inset: 0; z-index: 70; display: none; flex-direction: column;
+      max-width: 480px; margin: 0 auto;
+      background: linear-gradient(180deg, #2b2458 0%, #131320 48%, #0b0b12 100%);
+      color: #fff; overflow-y: auto;
+    }
+    .profile-screen.open { display: flex; }
+    .profile-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+    }
+    .profile-hero {
+      display: flex; align-items: center; gap: 14px; padding: 6px 16px 14px;
+    }
+    .profile-dp {
+      width: 78px; height: 78px; border-radius: 50%; overflow: hidden;
+      border: 3px solid #fff; background: #2c2c44; display: grid; place-items: center;
+      font-size: 26px; font-weight: 800; cursor: pointer; flex-shrink: 0; position: relative;
+    }
+    .profile-dp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .inline-edit-input {
+      background: transparent; border: 1px dashed rgba(255,255,255,0.22); border-radius: 8px;
+      color: #fff; padding: 3px 8px; font-family: inherit; outline: none; width: 100%;
+    }
+    .inline-edit-input:focus { border-color: #a29bfe; background: rgba(255,255,255,0.08); }
+    .profile-name-input { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .profile-handle-input { font-size: 13px; color: #d6d6ec; }
+    .profile-seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      margin: 0 14px 14px; padding: 4px; border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+    }
+    .profile-seg button {
+      border: 0; border-radius: 999px; padding: 9px; font-weight: 700; font-size: 13px;
+      background: transparent; color: #e2e2f5; cursor: pointer;
+    }
+    .profile-seg button.active { background: #fff; color: #191927; }
+    .p-card {
+      margin: 0 14px 12px; padding: 12px 14px; border-radius: 16px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+    }
+    .p-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); gap: 10px;
+    }
+    .p-row:last-child { border-bottom: 0; }
+    .p-label-sm { font-size: 11px; color: #c7c7e2; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .p-gallery-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .p-gal-item {
+      aspect-ratio: 1/1; border-radius: 12px; overflow: hidden;
+      background: rgba(255,255,255,0.12); display: grid; place-items: center;
+      cursor: pointer; font-size: 24px; border: 1px solid rgba(255,255,255,0.14);
+    }
+    .p-gal-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .toggle-switch {
+      width: 44px; height: 24px; border-radius: 999px; background: rgba(255,255,255,0.22);
+      position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.18s ease;
+    }
+    .toggle-switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: #fff; transition: transform 0.18s ease;
+    }
+    .toggle-switch.on { background: var(--accent-2); }
+    .toggle-switch.on::after { transform: translateX(20px); }
 
     /* Thumbnail & Wallpaper Picker Sheet */
     .sheet {
       position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 100%);
       width: 100%; max-width: 480px; z-index: 95;
-      background: rgba(18, 18, 30, 0.92); backdrop-filter: blur(20px);
+      background: rgba(18, 18, 30, 0.95); backdrop-filter: blur(20px);
       border-top: 1px solid var(--border); border-radius: 20px 20px 0 0;
       padding: 14px; transition: transform 0.22s ease;
     }
@@ -210,17 +297,17 @@
     .preset-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0; }
     .preset-thumb {
       aspect-ratio: 16/10; border-radius: 10px; overflow: hidden; border: 2px solid transparent;
-      cursor: pointer; background: rgba(255,255,255,0.06); position: relative;
+      cursor: pointer; background: rgba(255,255,255,0.06);
     }
     .preset-thumb.active { border-color: var(--accent-2); }
-    .preset-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
+    .preset-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
 
     /* Bottom Nav */
     .bottom-nav {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
       width: 100%; max-width: 480px; z-index: 30;
       display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
-      padding: 8px 10px 12px; background: rgba(11, 11, 18, 0.62);
+      padding: 8px 10px 12px; background: rgba(11, 11, 18, 0.65);
       backdrop-filter: blur(16px); border-top: 1px solid var(--border);
     }
     .nav-btn {
@@ -238,7 +325,7 @@
     /* + OTT / App Launcher Overlay */
     .launcher-overlay {
       position: fixed; inset: 0; z-index: 80; display: none; flex-direction: column;
-      background: radial-gradient(circle at top, rgba(31,23,59,0.82) 0%, rgba(11,11,18,0.88) 70%);
+      background: radial-gradient(circle at top, rgba(31,23,59,0.86) 0%, rgba(11,11,18,0.92) 70%);
       backdrop-filter: blur(18px);
       max-width: 480px; margin: 0 auto; padding: 18px 14px 24px;
     }
@@ -273,7 +360,7 @@
     .drawer-screen.open { display: flex; }
     .dm-header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px; background: rgba(255,255,255,0.86); border-bottom: 1px solid #e6e8ef;
+      padding: 12px 14px; background: rgba(255,255,255,0.9); border-bottom: 1px solid #e6e8ef;
     }
     .dm-mic-btn {
       width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
@@ -287,7 +374,7 @@
     }
     .inbox-item {
       display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-      background: rgba(255,255,255,0.82); border-bottom: 1px solid #eef0f5; cursor: pointer;
+      background: rgba(255,255,255,0.88); border-bottom: 1px solid #eef0f5; cursor: pointer;
     }
     .chat-list { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
     .bubble { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 14px; }
@@ -328,19 +415,23 @@
 
   <div class="app">
     <header class="topbar">
-      <div class="brand-wrap">
+      <div class="brand-wrap" id="openProfileTopBtn">
         <div class="avatar" id="userAvatar">HS</div>
         <div>
-          <div class="brand-title">Diritizzz</div>
-          <div class="api-pill">API PIN: ritik-sharma-74f5e</div>
+          <div class="brand-title" id="topUserName">Hrithik Sharma</div>
+          <div class="brand-handle" id="topUserHandle">@hrithik</div>
         </div>
       </div>
       <div class="top-actions">
         <button class="icon-btn" id="openInboxBtn" title="Inbox / Messages">✉️</button>
         <button class="icon-btn" id="openThumbSheetTopBtn" title="Wallpaper & Thumbnails">🖼️</button>
-        <button class="icon-btn" id="openSettingsBtn" title="Settings">⚙️</button>
+        <button class="icon-btn" id="openSettingsTopBtn" title="Settings">⚙️</button>
       </div>
     </header>
+
+    <div class="search-wrap">
+      <input class="search-input" id="globalSearchInput" placeholder="Search @username, rooms or posts..." />
+    </div>
 
     <div class="seg-tabs">
       <button class="seg-btn active" id="tabRoomsBtn">Party Rooms</button>
@@ -366,7 +457,7 @@
     </nav>
   </div>
 
-  <!-- Active Room Stage -->
+  <!-- Active Room Stage (with Live Chat restored) -->
   <div class="room-stage" id="roomStage">
     <div class="stage-header">
       <div style="min-width:0;overflow:hidden;">
@@ -379,13 +470,17 @@
       </div>
     </div>
     <div class="player-box" id="playerBox"></div>
-    <div class="link-bar">
-      <input class="link-input" id="roomLinkInput" placeholder="Paste Google / Chrome / Free video or web link..." />
-      <button class="btn" id="playLinkBtn">Play</button>
+    <div class="link-bar" style="flex-wrap:wrap;">
+      <input class="link-input" id="roomLinkInput" placeholder="Paste video link or tap Pull..." />
+      <button class="btn" id="playLinkBtn">Play Here</button>
+      <button class="btn secondary" id="pullClipBtn" title="Pull copied link into room">Pull Link</button>
       <button class="btn secondary" id="openExternalBtn">Chrome</button>
     </div>
+    <div id="pullNotice" style="display:none;padding:6px 12px;font-size:12px;background:rgba(108,92,231,0.22);border-bottom:1px solid var(--border);align-items:center;justify-content:space-between;gap:8px;">
+      <span id="pullNoticeText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <button class="btn" id="pullNoticePlayBtn" style="padding:4px 9px;font-size:11px;">Bring & Play</button>
+    </div>
     <div class="seats-area">
-      <div class="section-label">Voice Seats (1st click: open & up • 2nd click: close & down)</div>
       <div class="seats-row">
         <div class="seat-slot" id="mySeatSlot">
           <div id="mySeatAvatar">You</div>
@@ -394,11 +489,112 @@
         <div class="seat-slot">Guest</div>
         <div class="seat-slot">Guest</div>
       </div>
-      <button class="mic-fab" id="roomMicToggleBtn">🎙️ Open Mic Seat</button>
+      <button class="mic-fab" id="roomMicToggleBtn">🎙️ Open Mic Seat (Up)</button>
+    </div>
+    <div class="room-chat-list" id="roomChatList"></div>
+    <div class="room-chat-bar">
+      <input class="link-input" id="roomChatInput" placeholder="Write a message in room..." />
+      <button class="btn" id="roomChatSendBtn">Send</button>
     </div>
   </div>
 
-  <!-- Thumbnail & Wallpaper Customizer Sheet -->
+  <!-- Profile & Settings Screen (Rave-style, no ID number, inline edit) -->
+  <div class="profile-screen" id="profileScreen">
+    <div class="profile-topbar">
+      <button class="btn secondary" id="closeProfileBtn">← Back</button>
+      <strong>Profile & Settings</strong>
+      <span></span>
+    </div>
+
+    <div class="profile-hero">
+      <div class="profile-dp" id="profileDpBtn" title="Change DP">HS</div>
+      <input type="file" id="dpFileInput" accept="image/*" style="display:none;" />
+      <div style="flex:1;min-width:0;">
+        <input class="inline-edit-input profile-name-input" id="profileNameInput" placeholder="Your Name" />
+        <input class="inline-edit-input profile-handle-input" id="profileHandleInput" placeholder="@username" />
+        <div style="font-size:12px;color:#55efc4;margin-top:4px;">● Online</div>
+      </div>
+    </div>
+
+    <div class="profile-seg">
+      <button id="segSettingsBtn">Settings</button>
+      <button id="segProfileBtn" class="active">Profile</button>
+    </div>
+
+    <!-- Profile Sub-Tab -->
+    <div id="profileTabBody">
+      <div class="p-card">
+        <div class="p-label-sm">PREVIEW YOUR PROFILE</div>
+        <div class="p-row" style="cursor:pointer;" onclick="alert('Viewing profile as friend')">
+          <span>👤 View as friend</span><span>›</span>
+        </div>
+        <div class="p-row" style="cursor:pointer;" onclick="alert('Viewing profile as non-friend')">
+          <span>👁️ View as non-friend</span><span>›</span>
+        </div>
+      </div>
+
+      <div class="p-card">
+        <div class="p-label-sm">BIO</div>
+        <textarea class="inline-edit-input" id="profileBioInput" rows="2" placeholder="Write your bio..."></textarea>
+      </div>
+
+      <div class="p-card">
+        <div class="p-label-sm">GALLERY</div>
+        <div class="p-gallery-grid" id="profileGalleryGrid"></div>
+        <input type="file" id="galleryFileInput" accept="image/*" style="display:none;" />
+      </div>
+
+      <div class="p-card">
+        <div class="p-label-sm">STATS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:rgba(255,255,255,0.06);padding:10px;border-radius:12px;">
+            <div style="font-size:11px;color:#c7c7e2;">Online</div>
+            <div style="font-weight:700;margin-top:2px;">Visible</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06);padding:10px;border-radius:12px;">
+            <div style="font-size:11px;color:#c7c7e2;">App Time</div>
+            <div style="font-weight:700;margin-top:2px;">93 hours</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Sub-Tab -->
+    <div id="settingsTabBody" style="display:none;">
+      <div class="p-card">
+        <div class="p-label-sm">MY ACCOUNT</div>
+        <div class="p-row">
+          <div>
+            <div style="font-weight:700;">Google</div>
+            <div style="font-size:12px;color:#c7c7e2;" id="settingsGoogleLabel">Signed in</div>
+          </div>
+          <span>✓</span>
+        </div>
+      </div>
+
+      <div class="p-card">
+        <div class="p-label-sm">WALLPAPER & DP</div>
+        <div class="p-row">
+          <span>Change Background DP</span>
+          <button class="btn secondary" id="settingsChangeDpBtn">Upload</button>
+        </div>
+        <div class="p-row">
+          <span>Change Wallpaper</span>
+          <button class="btn secondary" id="settingsChangeWallBtn">Open</button>
+        </div>
+      </div>
+
+      <div class="p-card">
+        <div class="p-label-sm">PREFERENCES</div>
+        <div class="p-row"><span>Auto-translate Chat Messages</span><div class="toggle-switch" onclick="this.classList.toggle('on')"></div></div>
+        <div class="p-row"><span>Restrict Invitations</span><div class="toggle-switch" onclick="this.classList.toggle('on')"></div></div>
+        <div class="p-row"><span>Hide Location</span><div class="toggle-switch" onclick="this.classList.toggle('on')"></div></div>
+        <div class="p-row"><span>Hide Mature Content</span><div class="toggle-switch" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thumbnail & Wallpaper Customizer Sheet (Direct URL + Gallery Upload) -->
   <div class="sheet" id="thumbSheet">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <strong>Transparent Thumbnail & Wallpaper</strong>
@@ -406,31 +602,44 @@
     </div>
     <div class="preset-grid" id="presetGrid"></div>
     <div style="display:flex;gap:6px;margin-top:6px;">
-      <input class="link-input" id="customThumbInput" placeholder="Custom image URL..." />
+      <input class="link-input" id="customThumbInput" placeholder="Direct image URL (.jpg/.png/.webp)..." />
       <button class="btn" id="applyCustomThumbBtn">Set</button>
       <button class="btn secondary" id="clearThumbBtn">Clear</button>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;">
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button class="btn" style="flex:1;" id="uploadWallFileBtn">📁 Upload from Gallery</button>
+      <input type="file" id="wallFileInput" accept="image/*" style="display:none;" />
+    </div>
+    <div id="wallFeedback" style="font-size:11px;color:#ffd166;margin-top:6px;"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;">
       <span>Wallpaper Transparency</span>
-      <input type="range" id="wallOpacityRange" min="0" max="65" value="24" style="flex:1;" />
+      <input type="range" id="wallOpacityRange" min="0" max="80" value="28" style="flex:1;" />
     </div>
   </div>
 
   <!-- + OTT / App Launcher -->
   <div class="launcher-overlay" id="launcherOverlay">
-    <div class="launcher-title">Apps & OTT Launcher</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+      <div class="launcher-title" style="margin:0;">Apps & OTT Launcher</div>
+      <button class="btn" id="launcherPullBtn">📥 Pull Copied Link Here</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Tip: External app me link copy karke wapas aayein — video yahin Room Stage me pull hoga.</div>
     <div class="launcher-grid" id="launcherGrid"></div>
     <button class="launcher-exit" id="closeLauncherBtn" title="Back">&gt;</button>
   </div>
 
-  <!-- Inbox List Screen -->
+  <!-- Inbox List Screen (ONLY Friends, No Dummy Users) -->
   <div class="drawer-screen" id="inboxScreen">
     <div class="dm-header">
       <button class="btn secondary" id="closeInboxBtn">← Back</button>
       <strong>Inbox / Messages</strong>
       <span></span>
     </div>
-    <div id="inboxList"></div>
+    <div style="padding:10px 14px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;gap:6px;">
+      <input id="addFriendHandleInput" placeholder="Add friend by @username" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #d1d5db;outline:none;font-size:13px;" />
+      <button class="btn" id="addFriendBtn">+ Add</button>
+    </div>
+    <div id="inboxList" style="flex:1;overflow-y:auto;"></div>
   </div>
 
   <!-- DM Chat + Voice Mic Screen -->
@@ -439,7 +648,7 @@
       <div style="display:flex;align-items:center;gap:8px;">
         <button class="btn secondary" id="backToInboxBtn">&lt;</button>
         <div>
-          <div id="dmPeerName" style="font-weight:700;">Oxalis</div>
+          <div id="dmPeerName" style="font-weight:700;">Friend</div>
           <div id="dmPeerSub" style="font-size:11px;color:var(--light-muted);">Online</div>
         </div>
       </div>
@@ -508,16 +717,29 @@
       "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=75"
     ];
 
-    const state = {
-      user: { uid: "hrithik_01", name: "Hrithik Sharma", handle: "@hrithik" },
-      activeRoomId: "personal-hrithik_01",
+    const STORE_KEY = "diritizzz_state_v2";
+    const defaultState = {
+      user: {
+        name: "Hrithik Sharma",
+        handle: "@hrithik",
+        bio: "Aren't we all sinners?",
+        dp: "",
+        gallery: []
+      },
+      activeRoomId: "personal-room",
       wallpaper: PRESET_THUMBS[0],
+      wallOpacity: 28,
       rooms: [
-        { id: "personal-hrithik_01", title: "My Personal Room", isHost: true, count: "", thumb: PRESET_THUMBS[0] },
+        { id: "personal-room", title: "My Personal Room", isHost: true, count: "", thumb: PRESET_THUMBS[0] },
         { id: "r1", title: "Late Night Chill", isHost: false, count: "14", thumb: PRESET_THUMBS[1] },
         { id: "r2", title: "Indie & Lo-Fi", isHost: false, count: "", thumb: "" },
         { id: "r3", title: "Cinema Lounge", isHost: false, count: "8", thumb: PRESET_THUMBS[2] }
       ],
+      roomMessages: {
+        "personal-room": [
+          { author: "Hrithik Sharma", text: "Welcome to my room!" }
+        ]
+      },
       apps: [
         { name: "YouTube", tag: "YT", url: "https://m.youtube.com" },
         { name: "X", tag: "X", url: "https://x.com" },
@@ -534,25 +756,17 @@
         { name: "Google Chrome", tag: "CHR", url: "https://www.google.com/chrome" },
         { name: "Google", tag: "G", url: "https://www.google.com" }
       ],
-      inbox: [
-        { id: "oxalis", name: "Oxalis° 🌷", sub: "Online", last: "chaye bnake deri thi papa ko", time: "11:50", peerMicOn: false },
-        { id: "aarav", name: "Aarav", sub: "Last seen 1h ago", last: "Link bheja hai room me", time: "13 hours ago", peerMicOn: false },
-        { id: "maya", name: "Maya", sub: "Online", last: "Kal raat wala track mast tha", time: "1 day ago", peerMicOn: false }
-      ],
-      dmMessages: {
-        oxalis: [
-          { from: "me", text: "kaha h be" },
-          { from: "them", text: "chaye bnake deri thi papa ko" }
-        ]
-      },
-      activeDmId: "oxalis",
+      friends: [],
+      dmMessages: {},
+      activeDmId: null,
       myDmMicOn: false,
       seatOpen: false,
       currentLink: "",
       posts: [
         {
-          id: "p1",
+          id: "p_seed",
           author: "Co²",
+          handle: "@co2",
           time: "15 days ago",
           text: "~ME ND MY SOULMATE..!! @All fans",
           topic: "# Today's Mood",
@@ -563,14 +777,59 @@
       selectedTopic: "Today's Mood"
     };
 
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+        if (!saved) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...saved, user: { ...defaultState.user, ...(saved.user || {}) } };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+    const state = loadState();
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function applyUserUI() {
+      const initials = (state.user.name || "U").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+      document.getElementById("topUserName").textContent = state.user.name || "User";
+      document.getElementById("topUserHandle").textContent = state.user.handle || "@user";
+      document.getElementById("settingsGoogleLabel").textContent = "Signed in as " + (state.user.name || "User");
+
+      const avatarHtml = state.user.dp ? `<img src="${state.user.dp}" alt="dp" />` : initials;
+      document.getElementById("userAvatar").innerHTML = avatarHtml;
+      document.getElementById("profileDpBtn").innerHTML = avatarHtml;
+      document.getElementById("profileNameInput").value = state.user.name || "";
+      document.getElementById("profileHandleInput").value = state.user.handle || "";
+      document.getElementById("profileBioInput").value = state.user.bio || "";
+      renderProfileGallery();
+    }
+
+    function renderProfileGallery() {
+      const grid = document.getElementById("profileGalleryGrid");
+      const items = state.user.gallery.map((src, i) => `
+        <div class="p-gal-item" onclick="if(confirm('Remove photo?')){state.user.gallery.splice(${i},1);saveState();renderProfileGallery();}">
+          <img src="${src}" alt="gallery" />
+        </div>
+      `).join("");
+      grid.innerHTML = items + `<div class="p-gal-item" id="addGalleryPhotoBtn">+</div>`;
+      document.getElementById("addGalleryPhotoBtn").onclick = () => document.getElementById("galleryFileInput").click();
+    }
+
     function applyWallpaper() {
       const layer = document.getElementById("wallpaperLayer");
       layer.style.backgroundImage = state.wallpaper ? `url("${state.wallpaper}")` : "none";
+      layer.style.opacity = (state.wallOpacity / 100).toFixed(2);
+      document.getElementById("wallOpacityRange").value = state.wallOpacity;
     }
 
-    function renderRooms() {
+    function renderRooms(filter = "") {
+      const q = filter.trim().toLowerCase();
       const grid = document.getElementById("roomsGrid");
-      const sorted = [...state.rooms].sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0));
+      const sorted = [...state.rooms]
+        .filter(r => !q || r.title.toLowerCase().includes(q) || (r.isHost && (state.user.handle || "").toLowerCase().includes(q)))
+        .sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0));
       grid.innerHTML = sorted.map(r => `
         <div class="room-card ${r.isHost ? "host-card" : ""}" onclick="openRoom('${r.id}')">
           ${r.thumb
@@ -584,7 +843,7 @@
             </div>
             <div>
               <div class="room-title">${r.title}</div>
-              <div class="room-sub">${r.isHost ? "Auto personal room" : "Live room"}</div>
+              <div class="room-sub">${r.isHost ? (state.user.handle || "Personal room") : "Live room"}</div>
             </div>
           </div>
         </div>
@@ -598,24 +857,63 @@
       document.getElementById("stageHostTag").style.display = room.isHost ? "inline-block" : "none";
       document.getElementById("roomStage").classList.add("open");
       renderPlayer(state.currentLink);
+      renderRoomChat();
+    }
+
+    function renderRoomChat() {
+      const list = document.getElementById("roomChatList");
+      const msgs = state.roomMessages[state.activeRoomId] || [];
+      if (!msgs.length) {
+        list.innerHTML = `<div style="color:#9a9ab0;font-size:12px;text-align:center;margin-top:10px;">No messages yet. Say hi!</div>`;
+        return;
+      }
+      list.innerHTML = msgs.map(m => `<div class="room-msg"><strong>${m.author}:</strong>${m.text}</div>`).join("");
+      list.scrollTop = list.scrollHeight;
+    }
+
+    document.getElementById("roomChatSendBtn").onclick = () => {
+      const inp = document.getElementById("roomChatInput");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      state.roomMessages[state.activeRoomId] = state.roomMessages[state.activeRoomId] || [];
+      state.roomMessages[state.activeRoomId].push({ author: state.user.name || "You", text: txt });
+      inp.value = "";
+      saveState();
+      renderRoomChat();
+    };
+    document.getElementById("roomChatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("roomChatSendBtn").click();
+    });
+
+    function extractYouTubeId(url) {
+      const host = url.hostname.replace(/^www\.|^m\./, "");
+      if (host === "youtu.be") return url.pathname.split("/").filter(Boolean)[0] || "";
+      if (host.includes("youtube.com")) {
+        if (url.searchParams.get("v")) return url.searchParams.get("v");
+        const parts = url.pathname.split("/").filter(Boolean);
+        const idx = parts.findIndex(p => p === "shorts" || p === "live" || p === "embed");
+        if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+      }
+      return "";
     }
 
     function parseEmbedUrl(raw) {
       try {
-        const url = new URL(raw.trim());
+        let trimmed = raw.trim();
+        if (!/^https?:\/\//i.test(trimmed)) trimmed = "https://" + trimmed;
+        const url = new URL(trimmed);
         const host = url.hostname.replace(/^www\.|^m\./, "");
-        if (host.includes("youtube.com")) {
-          const v = url.searchParams.get("v");
-          if (v) return { type: "iframe", src: `https://www.youtube.com/embed/${v}?autoplay=1` };
-        }
-        if (host === "youtu.be") {
-          const v = url.pathname.slice(1);
-          if (v) return { type: "iframe", src: `https://www.youtube.com/embed/${v}?autoplay=1` };
+        const ytId = extractYouTubeId(url);
+        if (ytId) {
+          return { type: "iframe", src: `https://www.youtube.com/embed/${ytId}?autoplay=1&playsinline=1` };
         }
         if (/\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(url.pathname)) {
           return { type: "video", src: url.toString() };
         }
-        return { type: "iframe", src: url.toString() };
+        if (host.includes("google.") || host.includes("share.google") || host.includes("netflix.com") || host.includes("primevideo.com")) {
+          return { type: "blocked", url: url.toString(), host };
+        }
+        return { type: "iframe", src: url.toString(), url: url.toString() };
       } catch {
         return null;
       }
@@ -624,15 +922,60 @@
     function renderPlayer(rawUrl) {
       const box = document.getElementById("playerBox");
       if (!rawUrl) {
-        box.innerHTML = `<div style="height:100%;display:grid;place-items:center;color:#c5c5d8;font-size:13px;padding:12px;text-align:center;">Google या Chrome से कॉपी किया गया वीडियो / वेब लिंक यहाँ पेस्ट करें</div>`;
+        box.innerHTML = `<div style="height:100%;display:grid;place-items:center;color:#c5c5d8;font-size:13px;padding:12px;text-align:center;">YouTube या direct video link यहाँ pull करें — बाहर के बजाय यहीं प्ले होगा</div>`;
         return;
       }
       const parsed = parseEmbedUrl(rawUrl);
-      if (!parsed) return;
+      if (!parsed) {
+        box.innerHTML = `<div style="height:100%;display:grid;place-items:center;color:#ff9aa2;font-size:13px;padding:12px;text-align:center;">Valid video link डालें</div>`;
+        return;
+      }
       if (parsed.type === "video") {
         box.innerHTML = `<video src="${parsed.src}" controls autoplay playsinline></video>`;
+      } else if (parsed.type === "blocked") {
+        box.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center;color:#e5e7eb;font-size:12px;">
+          <div><b>${parsed.host}</b> बाहरी iframe में ब्लॉक होता है।</div>
+          <div style="color:#b4b4c8;font-size:11px;">वीडियो लिंक कॉपी करके यहीं <b>Pull Copied Link</b> दबाएं ताकि ऐप के Room Stage में ही चले।</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <button class="btn" onclick="pullFromClipboard(true)">📥 Pull Copied YT/Video</button>
+            <button class="btn secondary" onclick="document.getElementById('roomLinkInput').focus()">Paste Link</button>
+            <button class="btn secondary" onclick="window.open('${parsed.url}','_blank','noopener,noreferrer')">External</button>
+          </div>
+        </div>`;
       } else {
         box.innerHTML = `<iframe src="${parsed.src}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="no-referrer"></iframe>`;
+      }
+    }
+
+    let pendingPulledUrl = "";
+    function pullVideoIntoRoom(rawUrl, autoOpen = true) {
+      const parsed = parseEmbedUrl(rawUrl);
+      if (!parsed) return false;
+      state.currentLink = rawUrl.trim();
+      document.getElementById("roomLinkInput").value = state.currentLink;
+      saveState();
+      if (autoOpen) openRoom(state.rooms[0].id);
+      else renderPlayer(state.currentLink);
+      return true;
+    }
+
+    async function pullFromClipboard(autoOpen = true) {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) return false;
+        const text = (await navigator.clipboard.readText() || "").trim();
+        if (!/^https?:\/\//i.test(text)) return false;
+        if (text === state.currentLink) return false;
+        pendingPulledUrl = text;
+        const notice = document.getElementById("pullNotice");
+        document.getElementById("pullNoticeText").textContent = "Pulled: " + text;
+        notice.style.display = "flex";
+        if (autoOpen) {
+          notice.style.display = "none";
+          return pullVideoIntoRoom(text, true);
+        }
+        return true;
+      } catch {
+        return false;
       }
     }
 
@@ -649,27 +992,52 @@
       const room = state.rooms.find(r => r.id === state.activeRoomId) || state.rooms[0];
       room.thumb = url;
       state.wallpaper = url;
+      saveState();
       applyWallpaper();
-      renderRooms();
+      renderRooms(document.getElementById("globalSearchInput").value);
       renderPresetThumbs();
     }
     function openThumbSheet() {
+      document.getElementById("wallFeedback").textContent = "";
       renderPresetThumbs();
       document.getElementById("thumbSheet").classList.add("open");
     }
     document.getElementById("openThumbSheetTopBtn").onclick = openThumbSheet;
     document.getElementById("openThumbSheetRoomBtn").onclick = openThumbSheet;
+    document.getElementById("settingsChangeWallBtn").onclick = openThumbSheet;
     document.getElementById("closeThumbSheetBtn").onclick = () => document.getElementById("thumbSheet").classList.remove("open");
+
     document.getElementById("applyCustomThumbBtn").onclick = () => {
       const url = document.getElementById("customThumbInput").value.trim();
-      if (url) setRoomThumb(url);
+      const fb = document.getElementById("wallFeedback");
+      if (!url) return;
+      if (url.includes("share.google")) {
+        fb.textContent = "share.google link direct image nahi hota. Direct image URL (.jpg/.png) ya 'Upload from Gallery' use karein.";
+        return;
+      }
+      fb.textContent = "Wallpaper updated!";
+      setRoomThumb(url);
     };
     document.getElementById("clearThumbBtn").onclick = () => {
-      setRoomThumb("");
       document.getElementById("customThumbInput").value = "";
+      document.getElementById("wallFeedback").textContent = "";
+      setRoomThumb("");
+    };
+    document.getElementById("uploadWallFileBtn").onclick = () => document.getElementById("wallFileInput").click();
+    document.getElementById("wallFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setRoomThumb(reader.result);
+        document.getElementById("wallFeedback").textContent = "Gallery wallpaper set!";
+      };
+      reader.readAsDataURL(file);
     };
     document.getElementById("wallOpacityRange").oninput = (e) => {
-      document.getElementById("wallpaperLayer").style.opacity = (Number(e.target.value) / 100).toFixed(2);
+      state.wallOpacity = Number(e.target.value);
+      saveState();
+      applyWallpaper();
     };
 
     // Mic Seat Toggle
@@ -697,30 +1065,51 @@
     function launchApp(url) {
       state.currentLink = url;
       document.getElementById("roomLinkInput").value = url;
+      saveState();
       document.getElementById("launcherOverlay").classList.remove("open");
       openRoom(state.rooms[0].id);
     }
 
-    // Inbox & DM Voice Mic
+    // Inbox (ONLY added friends — zero dummy users)
     function renderInbox() {
       const el = document.getElementById("inboxList");
-      el.innerHTML = state.inbox.map(c => `
+      if (!state.friends.length) {
+        el.innerHTML = `<div style="padding:36px 20px;text-align:center;color:#6b7280;font-size:14px;">Abhi koi friend added nahi hai.<br/>Upar <b>@username</b> daalkar friend add karein.</div>`;
+        return;
+      }
+      el.innerHTML = state.friends.map(c => `
         <div class="inbox-item" onclick="openDm('${c.id}')">
-          <div class="avatar" style="background:#e5e7eb;color:#111;">${c.name[0]}</div>
+          <div class="avatar" style="background:#e5e7eb;color:#111;">${c.name[0].toUpperCase()}</div>
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;">${c.name}</div>
-            <div style="font-size:13px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.last}</div>
+            <div style="font-weight:700;">${c.name} <span style="font-size:12px;color:#6b7280;font-weight:500;">${c.handle}</span></div>
+            <div style="font-size:13px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.last || "Tap to chat"}</div>
           </div>
-          <div style="font-size:11px;color:#9ca3af;">${c.time}</div>
+          <div style="font-size:11px;color:#9ca3af;">${c.time || ""}</div>
         </div>
       `).join("");
     }
 
+    document.getElementById("addFriendBtn").onclick = () => {
+      const inp = document.getElementById("addFriendHandleInput");
+      let handle = inp.value.trim();
+      if (!handle) return;
+      if (!handle.startsWith("@")) handle = "@" + handle;
+      const id = handle.toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (!state.friends.some(f => f.id === id)) {
+        const cleanName = handle.slice(1);
+        state.friends.unshift({ id, name: cleanName, handle, sub: "Online", last: "", time: "Now", peerMicOn: false });
+        saveState();
+      }
+      inp.value = "";
+      renderInbox();
+    };
+
     function openDm(id) {
       state.activeDmId = id;
-      const peer = state.inbox.find(c => c.id === id);
+      const peer = state.friends.find(c => c.id === id);
+      if (!peer) return;
       document.getElementById("dmPeerName").textContent = peer.name;
-      document.getElementById("dmPeerSub").textContent = peer.sub;
+      document.getElementById("dmPeerSub").textContent = peer.handle + " • " + peer.sub;
       document.getElementById("inboxScreen").classList.remove("open");
       document.getElementById("dmScreen").classList.add("open");
       renderDmMessages();
@@ -728,7 +1117,8 @@
     }
 
     function updateDmMicUI() {
-      const peer = state.inbox.find(c => c.id === state.activeDmId);
+      const peer = state.friends.find(c => c.id === state.activeDmId);
+      if (!peer) return;
       const bothOn = state.myDmMicOn && peer.peerMicOn;
       const anyOn = state.myDmMicOn || peer.peerMicOn;
       const btn = document.getElementById("dmMicBtn");
@@ -760,24 +1150,37 @@
       updateDmMicUI();
     };
     document.getElementById("simPeerMicBtn").onclick = () => {
-      const peer = state.inbox.find(c => c.id === state.activeDmId);
+      const peer = state.friends.find(c => c.id === state.activeDmId);
+      if (!peer) return;
       peer.peerMicOn = !peer.peerMicOn;
       updateDmMicUI();
     };
 
-    // Posts & Media Picker
-    function renderPosts() {
+    // Posts (with Delete button for own posts)
+    function renderPosts(filter = "") {
+      const q = filter.trim().toLowerCase();
       const feed = document.getElementById("postsFeed");
-      feed.innerHTML = state.posts.map(p => `
-        <div class="post-card">
-          <div style="display:flex;justify-content:space-between;font-size:13px;">
-            <strong>${p.author}</strong><span style="color:#6b7280;">${p.time}</span>
+      const list = state.posts.filter(p => !q || p.text.toLowerCase().includes(q) || (p.handle || "").toLowerCase().includes(q) || p.author.toLowerCase().includes(q));
+      feed.innerHTML = list.map(p => {
+        const isMine = (p.handle || "").toLowerCase() === (state.user.handle || "").toLowerCase() || p.author === state.user.name;
+        return `
+          <div class="post-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+              <div><strong>${p.author}</strong> <span style="color:#6b7280;font-size:11px;">${p.handle || ""} • ${p.time}</span></div>
+              ${isMine ? `<button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deletePost('${p.id}')">Delete</button>` : ""}
+            </div>
+            ${p.media ? `<img class="post-media" src="${p.media}" alt="post media" />` : ""}
+            <div style="margin:6px 0;">${p.text}</div>
+            <span class="topic-chip">${p.topic}</span>
           </div>
-          ${p.media ? `<img class="post-media" src="${p.media}" alt="post media" />` : ""}
-          <div style="margin:6px 0;">${p.text}</div>
-          <span class="topic-chip">${p.topic}</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
+    }
+    function deletePost(id) {
+      if (!confirm("Delete this post?")) return;
+      state.posts = state.posts.filter(p => p.id !== id);
+      saveState();
+      renderPosts(document.getElementById("globalSearchInput").value);
     }
 
     const hotTopics = ["Today's Mood", "Voice India", "My Attitude", "MakeFriends"];
@@ -803,15 +1206,80 @@
     }
     function togglePick(i) {
       const url = PRESET_THUMBS[i];
-      if (state.pickedMedia.includes(url)) {
-        state.pickedMedia = state.pickedMedia.filter(u => u !== url);
-      } else {
-        state.pickedMedia.push(url);
-      }
+      if (state.pickedMedia.includes(url)) state.pickedMedia = state.pickedMedia.filter(u => u !== url);
+      else state.pickedMedia.push(url);
       renderPicker();
     }
 
-    // Wiring
+    // Profile & Settings Inline Editing
+    function openProfile(showSettings = false) {
+      applyUserUI();
+      document.getElementById("profileScreen").classList.add("open");
+      if (showSettings) {
+        document.getElementById("segSettingsBtn").classList.add("active");
+        document.getElementById("segProfileBtn").classList.remove("active");
+        document.getElementById("settingsTabBody").style.display = "block";
+        document.getElementById("profileTabBody").style.display = "none";
+      } else {
+        document.getElementById("segProfileBtn").classList.add("active");
+        document.getElementById("segSettingsBtn").classList.remove("active");
+        document.getElementById("profileTabBody").style.display = "block";
+        document.getElementById("settingsTabBody").style.display = "none";
+      }
+    }
+    document.getElementById("openProfileTopBtn").onclick = () => openProfile(false);
+    document.getElementById("navProfile").onclick = () => openProfile(false);
+    document.getElementById("openSettingsTopBtn").onclick = () => openProfile(true);
+    document.getElementById("closeProfileBtn").onclick = () => document.getElementById("profileScreen").classList.remove("open");
+    document.getElementById("segProfileBtn").onclick = () => openProfile(false);
+    document.getElementById("segSettingsBtn").onclick = () => openProfile(true);
+
+    document.getElementById("profileNameInput").oninput = (e) => {
+      state.user.name = e.target.value;
+      saveState(); applyUserUI();
+    };
+    document.getElementById("profileHandleInput").oninput = (e) => {
+      let val = e.target.value.trim();
+      if (val && !val.startsWith("@")) val = "@" + val;
+      state.user.handle = val;
+      saveState();
+      document.getElementById("topUserHandle").textContent = val || "@user";
+      renderRooms(document.getElementById("globalSearchInput").value);
+    };
+    document.getElementById("profileBioInput").oninput = (e) => {
+      state.user.bio = e.target.value;
+      saveState();
+    };
+    document.getElementById("profileDpBtn").onclick = () => document.getElementById("dpFileInput").click();
+    document.getElementById("settingsChangeDpBtn").onclick = () => document.getElementById("dpFileInput").click();
+    document.getElementById("dpFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.user.dp = reader.result;
+        saveState(); applyUserUI();
+      };
+      reader.readAsDataURL(file);
+    };
+    document.getElementById("galleryFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.user.gallery.push(reader.result);
+        saveState(); renderProfileGallery();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // Global @username / room / post search
+    document.getElementById("globalSearchInput").oninput = (e) => {
+      renderRooms(e.target.value);
+      renderPosts(e.target.value);
+    };
+
+    // Other Wiring
     document.getElementById("openInboxBtn").onclick = () => { renderInbox(); document.getElementById("inboxScreen").classList.add("open"); };
     document.getElementById("navChat").onclick = () => { renderInbox(); document.getElementById("inboxScreen").classList.add("open"); };
     document.getElementById("closeInboxBtn").onclick = () => document.getElementById("inboxScreen").classList.remove("open");
@@ -819,11 +1287,13 @@
 
     document.getElementById("dmSendBtn").onclick = () => {
       const inp = document.getElementById("dmMsgInput");
-      if (!inp.value.trim()) return;
+      if (!inp.value.trim() || !state.activeDmId) return;
       state.dmMessages[state.activeDmId] = state.dmMessages[state.activeDmId] || [];
       state.dmMessages[state.activeDmId].push({ from: "me", text: inp.value.trim() });
-      state.inbox.find(c => c.id === state.activeDmId).last = inp.value.trim();
+      const friend = state.friends.find(c => c.id === state.activeDmId);
+      if (friend) { friend.last = inp.value.trim(); friend.time = "Now"; }
       inp.value = "";
+      saveState();
       renderDmMessages();
     };
 
@@ -851,7 +1321,7 @@
       document.getElementById("tabRoomsBtn").classList.remove("active");
       document.getElementById("roomsView").style.display = "none";
       document.getElementById("postsView").style.display = "block";
-      renderPosts();
+      renderPosts(document.getElementById("globalSearchInput").value);
     };
 
     document.getElementById("openCreatePostFab").onclick = () => { renderTopics(); document.getElementById("createPostScreen").classList.add("open"); };
@@ -873,6 +1343,7 @@
       state.posts.unshift({
         id: "p_" + Date.now(),
         author: state.user.name,
+        handle: state.user.handle,
         time: "Just now",
         text: txt || "Shared media",
         topic: "# " + state.selectedTopic,
@@ -882,12 +1353,35 @@
       state.pickedMedia = [];
       document.getElementById("selectedMediaPreview").innerHTML = "";
       document.getElementById("createPostScreen").classList.remove("open");
-      renderPosts();
+      saveState();
+      renderPosts(document.getElementById("globalSearchInput").value);
     };
 
+    document.getElementById("pullClipBtn").onclick = () => pullFromClipboard(true);
+    document.getElementById("launcherPullBtn").onclick = () => {
+      document.getElementById("launcherOverlay").classList.remove("open");
+      pullFromClipboard(true);
+    };
+    document.getElementById("pullNoticePlayBtn").onclick = () => {
+      document.getElementById("pullNotice").style.display = "none";
+      if (pendingPulledUrl) pullVideoIntoRoom(pendingPulledUrl, true);
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") pullFromClipboard(false);
+    });
+    window.addEventListener("focus", () => pullFromClipboard(false));
+
+    // Init
+    applyUserUI();
     applyWallpaper();
     renderRooms();
     renderPosts();
+
+    const params = new URLSearchParams(location.search);
+    const sharedUrl = params.get("url") || params.get("text") || decodeURIComponent((location.hash || "").replace(/^#url=/, ""));
+    if (sharedUrl && /^https?:\/\//i.test(sharedUrl)) {
+      pullVideoIntoRoom(sharedUrl, true);
+    }
   </script>
 </body>
 </html>
