@@ -172,8 +172,11 @@
       display: grid; place-items: center;
     }
     .rave-seats-strip {
-      display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 2px;
+      display: none; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 2px;
       scrollbar-width: none;
+    }
+    .rave-seats-strip.open {
+      display: flex;
     }
     .rave-seats-strip::-webkit-scrollbar { display: none; }
     .rave-seat-avatar {
@@ -656,6 +659,18 @@
       background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
     }
 
+  
+    .chat-corner-gif {
+      width: 44px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.22);
+      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+
   </style>
 </head>
 <body>
@@ -750,7 +765,7 @@
       <div id="roomMapList" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11px;"></div>
     </div>
 
-    <div class="link-bar" id="roomLinkBar" style="display:none;flex-wrap:wrap;">
+    <div class="link-bar" id="roomLinkBar" style="display:flex;flex-wrap:wrap;">
       <input class="link-input" id="roomLinkInput" placeholder="Paste YouTube video link (youtu.be / shorts / watch)..." />
       <button class="btn" id="playLinkBtn">Play Here</button>
       <button class="btn secondary" id="pullClipBtn" title="Pull copied link into room">Pull Link</button>
@@ -786,6 +801,7 @@
     </div>
 
     <div class="rave-bottom-bar">
+      <img id="chatCornerGif" class="chat-corner-gif" src="data:image/gif;base64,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" alt="Party GIF" title="Tap to send GIF in chat" />
       <button class="rave-mic-circle" id="roomMicPillBtn" title="Mic Toggle">🎙️</button>
       <div class="rave-chat-pill">
         <input id="roomChatInput" placeholder="Chat 🎉" />
@@ -1238,6 +1254,7 @@
       renderLiveViewers();
       const ch = getSeatChannel(roomId);
       if (ch) ch.postMessage({ type: "request_seats" });
+      document.getElementById("seatsRow")?.classList.remove("open");
       renderSeatsUI();
       document.getElementById("roomStage").classList.add("open");
       const _cp = document.getElementById("cornerActivePill"); if (_cp) { _cp.classList.remove("show"); _cp.style.display = "none"; }
@@ -1295,7 +1312,16 @@
         const url = new URL(trimmed);
         const ytId = extractYouTubeId(url);
         if (ytId) {
-          return { type: "iframe", src: `https://www.youtube.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0` };
+          return {
+            type: "youtube",
+            ytId,
+            src: `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+            fallbackSrc: `https://www.youtube.com/embed/${ytId}?autoplay=1&playsinline=1&rel=0`,
+            watchUrl: `https://www.youtube.com/watch?v=${ytId}`
+          };
+        }
+        if (/\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(url.pathname)) {
+          return { type: "video", src: url.toString() };
         }
         return { type: "not_youtube", url: url.toString() };
       } catch {
@@ -1330,7 +1356,21 @@
         </div>`;
         return;
       }
-      box.innerHTML = `<iframe src="${parsed.src}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
+      if (parsed.type === "video") {
+        const safeVideo = parsed.src.replace(/'/g, "");
+        box.innerHTML = `<video src="${safeVideo}" controls autoplay playsinline style="width:100%;height:100%;background:#000;"></video>`;
+        return;
+      }
+      const safeSrc = parsed.src.replace(/'/g, "");
+      const safeFallback = (parsed.fallbackSrc || parsed.src).replace(/'/g, "");
+      const safeWatch = (parsed.watchUrl || parsed.src).replace(/'/g, "");
+      box.innerHTML = `
+        <iframe id="ytRoomIframe" src="${safeSrc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <div style="position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:5;">
+          <button class="btn secondary" style="padding:4px 8px;font-size:10px;opacity:0.9;" onclick="document.getElementById('ytRoomIframe').src='${safeFallback}'">YT Std</button>
+          <button class="btn secondary" style="padding:4px 8px;font-size:10px;opacity:0.9;" onclick="window.open('${safeWatch}','_blank','noopener,noreferrer')">YouTube</button>
+        </div>
+      `;
     }
 
     let pendingPulledUrl = "";
@@ -1865,10 +1905,16 @@
       if (ch) ch.postMessage({ type: "presence_leave", clientId: voiceEngine.clientId });
     };
 
-    document.getElementById("playLinkBtn").onclick = () => {
-      state.currentLink = document.getElementById("roomLinkInput").value.trim();
+    function playRoomLinkNow() {
+      const inp = document.getElementById("roomLinkInput");
+      state.currentLink = (inp?.value || "").trim();
+      saveState();
       renderPlayer(state.currentLink);
-    };
+    }
+    document.getElementById("playLinkBtn").onclick = playRoomLinkNow;
+    document.getElementById("roomLinkInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") playRoomLinkNow();
+    });
     document.getElementById("openExternalBtn").onclick = () => {
       const val = document.getElementById("roomLinkInput").value.trim() || "https://www.google.com";
       window.open(val, "_blank", "noopener,noreferrer");
@@ -1942,6 +1988,9 @@
       if (inp) inp.focus();
     };
     document.getElementById("toggleSeatsBtn").onclick = () => {
+      const strip = document.getElementById("seatsRow");
+      strip?.classList.toggle("open");
+      renderSeatsUI();
       const sheet = document.getElementById("seatsSheet");
       sheet.classList.toggle("open");
     };
@@ -1949,7 +1998,19 @@
       document.getElementById("seatsSheet").classList.remove("open");
     };
     document.getElementById("roomMicPillBtn").onclick = () => {
-      document.getElementById("roomMicToggleBtn").click();
+      const strip = document.getElementById("seatsRow");
+      const isOpen = strip?.classList.contains("open");
+      if (!isOpen) {
+        strip?.classList.add("open");
+        renderSeatsUI();
+        return;
+      }
+      if (mySeatIndex() !== -1) {
+        toggleSeatAt(mySeatIndex());
+        strip?.classList.remove("open");
+      } else {
+        toggleSeatAt(null);
+      }
     };
 
     function ensureUserId() {
@@ -2427,11 +2488,7 @@
         });
 
         state.seatOpen = true;
-        const slot = document.getElementById("mySeatSlot");
-        const status = document.getElementById("mySeatStatus");
         const btn = document.getElementById("roomMicToggleBtn");
-        if (slot) slot.classList.add("active-seat");
-        if (status) status.textContent = "Seat On";
         if (btn) {
           btn.classList.add("on");
           btn.textContent = "🎙️ Close Mic Seat (Down)";
@@ -2466,11 +2523,7 @@
       broadcastSeatsState();
       renderSeatsUI();
       state.seatOpen = false;
-      const slot = document.getElementById("mySeatSlot");
-      const status = document.getElementById("mySeatStatus");
       const btn = document.getElementById("roomMicToggleBtn");
-      if (slot) slot.classList.remove("active-seat");
-      if (status) status.textContent = "Seat Off";
       if (btn) {
         btn.classList.remove("on");
         btn.textContent = "🎙️ Open Mic Seat (Up)";
@@ -2513,6 +2566,31 @@
       renderRoomChat();
       spawnFloatingEmoji("🎬");
       document.getElementById("gifSheet").classList.remove("open");
+    }
+
+        async function searchLiveGifs(provider = "giphy", query = "") {
+      const q = (query || "").trim().toLowerCase();
+      if (!q) return PARTY_GIFS;
+      const filtered = PARTY_GIFS.filter(g =>
+        (g.label || "").toLowerCase().includes(q) || (g.url || "").toLowerCase().includes(q)
+      );
+      return filtered.length ? filtered : PARTY_GIFS;
+    }
+
+    async function renderLiveGifsIntoGrid(gridEl, provider = "giphy", query = "") {
+      if (!gridEl) return;
+      const list = await searchLiveGifs(provider, query);
+      gridEl.innerHTML = list.map(g => {
+        const safeLabel = (g.label || "GIF").replace(/'/g, "");
+        const safeUrl = (g.url || "").replace(/'/g, "");
+        return `
+          <div class="rave-media-preview-card" onclick="sendPhotoOrGifToRoomChat('${safeUrl}', '${safeLabel}', true)">
+            <img src="${safeUrl}" alt="${safeLabel}" loading="lazy" />
+            <div class="rave-media-preview-label">${provider.toUpperCase()}: ${safeLabel}</div>
+          </div>
+        `;
+      }).join("");
+      gridEl.classList.add("open");
     }
 
     async function renderGifPicker() {
@@ -2654,7 +2732,16 @@
     document.getElementById("uploadGifFileBtn")?.addEventListener("click", () => { document.getElementById("gifFileInput")?.click(); });
     document.getElementById("gifFileInput")?.addEventListener("change", (e) => { handleMediaUpload(e.target.files?.[0], false); e.target.value = ""; });
 
+    
+    document.getElementById("chatCornerGif")?.addEventListener("click", () => {
+      const img = document.getElementById("chatCornerGif");
+      if (img && typeof sendRoomGif === "function") {
+        sendRoomGif(img.src, "Party GIF");
+      }
+    });
+
     // Init
+    document.getElementById("seatsRow")?.classList.remove("open");
     applyUserUI();
     startFirebaseSyncLoop();
     applyWallpaper();
